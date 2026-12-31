@@ -493,9 +493,9 @@ export function Inspector({
               <SliderRow
                 label="Max particles"
                 value={project.generation.particleCount}
-                min={1000}
-                max={120000}
-                step={1000}
+                min={10000}
+                max={1000000}
+                step={10000}
                 onChange={(v) => patchGeneration({ particleCount: v })}
               />
               <SliderRow

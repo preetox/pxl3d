@@ -24,7 +24,7 @@ function gaussian(rng: () => number): number {
 }
 
 function buildImageBased(ctx: GeneratorContext, depthMult: number, volumetric: boolean): ParticleBufferSet {
-  const img = ctx.image ?? createSampleArtwork(160, 160);
+  const img = ctx.image ?? createSampleArtwork(320, 320);
   const sampled = sampleImagePixels(
     img,
     {

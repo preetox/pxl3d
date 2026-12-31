@@ -31,7 +31,7 @@ export const SamplingConfigSchema = z.object({
   alphaThreshold: z.number().min(0).max(255).default(24),
   scale: z.number().min(0.1).max(10).default(4.0),
   edgeAware: z.boolean().default(false),
-  maxParticles: z.number().int().min(100).max(500000).default(80000),
+  maxParticles: z.number().int().min(100).max(2000000).default(500000),
   seed: z.number().int().default(42),
   depth: DepthConfigSchema.default({}),
   preserveColor: z.boolean().default(true),

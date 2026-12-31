@@ -274,7 +274,7 @@ void main() {
   float randSize = mix(1.0, aSize, uSizeRandomness);
   float dist = max(0.5, -mvPosition.z);
 
-  gl_PointSize = clamp(uBaseSize * randSize * pulseScale * trailBoost * uPixelRatio * (5.2 / dist), 1.0, 96.0);
+  gl_PointSize = clamp(uBaseSize * randSize * pulseScale * trailBoost * uPixelRatio * (7.2 / dist), 1.0, 96.0);
 
   // Depth fade
   float dFade = 1.0 - clamp((dist - 4.0) * 0.08 * uDepthFade, 0.0, 0.85);
@@ -310,8 +310,8 @@ void main() {
     // square
     mask = step(max(abs(uv.x), abs(uv.y)), 0.46);
   } else if (uShape == 2) {
-    // soft-circle
-    mask = pow(max(0.0, 1.0 - dist * 2.0), 1.85);
+    // soft-circle (fuller bright core so photos stay crisp and visible)
+    mask = 1.0 - smoothstep(0.18, 0.5, dist);
   } else if (uShape == 3) {
     // pixel
     float edge = max(abs(uv.x), abs(uv.y));

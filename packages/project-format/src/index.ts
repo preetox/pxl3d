@@ -28,17 +28,17 @@ export const CameraSettingsSchema = z.object({
 });
 
 export const AppearanceSettingsSchema = z.object({
-  particleSize: z.number().min(0.2).max(20).default(2.8),
-  opacity: z.number().min(0).max(1).default(0.95),
-  sizeRandomness: z.number().min(0).max(1).default(0.25),
-  colorRandomness: z.number().min(0).max(1).default(0.05),
-  brightness: z.number().min(0).max(3).default(1.1),
-  contrast: z.number().min(0.2).max(3).default(1.0),
-  saturation: z.number().min(0).max(2).default(1.0),
-  glow: z.number().min(0).max(3).default(0.35),
+  particleSize: z.number().min(0.2).max(20).default(4.2),
+  opacity: z.number().min(0).max(1).default(1.0),
+  sizeRandomness: z.number().min(0).max(1).default(0.1),
+  colorRandomness: z.number().min(0).max(1).default(0.0),
+  brightness: z.number().min(0).max(3).default(1.2),
+  contrast: z.number().min(0.2).max(3).default(1.05),
+  saturation: z.number().min(0).max(2).default(1.05),
+  glow: z.number().min(0).max(3).default(0.2),
   particleShape: z
     .enum(["circle", "square", "soft-circle", "pixel", "cross", "diamond", "ring"])
-    .default("soft-circle"),
+    .default("circle"),
   colorMode: z
     .enum(["original", "monochrome", "grayscale", "single", "dual", "rainbow", "heatmap", "depth"])
     .default("original"),
@@ -65,8 +65,8 @@ export const PhysicsSettingsSchema = z.object({
 
 export const GenerationSettingsSchema = z.object({
   mode: z.string().default("image"),
-  particleCount: z.number().int().min(500).max(150000).default(24000),
-  density: z.number().min(0.05).max(1).default(0.8),
+  particleCount: z.number().int().min(500).max(1500000).default(250000),
+  density: z.number().min(0.05).max(1).default(1.0),
   sampleStep: z.number().int().min(1).max(16).default(1),
   alphaThreshold: z.number().min(0).max(255).default(24),
   scale: z.number().min(0.5).max(8).default(4.0),

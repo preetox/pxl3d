@@ -195,8 +195,24 @@ export function App() {
         const res = await engineRef.current?.loadImage(file);
         setSourceImageBlob(file);
         if (res) {
-          useStudioStore.getState().patchGeneration({ mode: "image" });
-          showToast(`Loaded ${file.name} (${res.width}×${res.height}) into 3D particles.`, "success");
+          const store = useStudioStore.getState();
+          store.patchGeneration({
+            mode: "image",
+            density: 1.0,
+            sampleStep: 1,
+            particleCount: Math.max(store.project.generation.particleCount, res.width * res.height),
+          });
+          store.patchAppearance({
+            colorMode: "original",
+            particleShape: "pixel",
+            particleSize: 3.4,
+            opacity: 1.0,
+            brightness: 1.15,
+          });
+          showToast(
+            `Loaded ${file.name} (${res.width}×${res.height}) — up to 1M dots ready.`,
+            "success",
+          );
         }
       } catch (e) {
         showToast(e instanceof Error ? e.message : "Failed to decode image.", "error");

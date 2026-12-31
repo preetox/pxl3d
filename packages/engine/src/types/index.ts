@@ -123,8 +123,8 @@ export type QualityLimits = {
 };
 
 export const QUALITY_PRESETS: Record<Exclude<QualityTier, "auto">, QualityLimits> = {
-  low: { maxParticles: 8000, pixelRatioCap: 1.0 },
-  medium: { maxParticles: 25000, pixelRatioCap: 1.5 },
-  high: { maxParticles: 60000, pixelRatioCap: 2.0 },
-  ultra: { maxParticles: 120000, pixelRatioCap: 2.5 },
+  low: { maxParticles: 100000, pixelRatioCap: 1.0 },
+  medium: { maxParticles: 250000, pixelRatioCap: 1.5 },
+  high: { maxParticles: 500000, pixelRatioCap: 2.0 },
+  ultra: { maxParticles: 1000000, pixelRatioCap: 2.5 },
 };

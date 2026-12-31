@@ -214,7 +214,7 @@ export class PXL3DEngine {
     this.activeImageAbort = controller;
 
     try {
-      const img = await this.imageWorker.decodeImage(file, 360, {
+      const img = await this.imageWorker.decodeImage(file, 1024, {
         signal: controller.signal,
         onProgress: options?.onProgress,
       });
@@ -228,6 +228,9 @@ export class PXL3DEngine {
         width: img.width,
         height: img.height,
       };
+      this.project.generation.mode = "image";
+      this.project.generation.density = 1.0;
+      this.project.generation.sampleStep = 1;
       this.regenerateParticles();
       return { width: img.width, height: img.height };
     } finally {
@@ -238,7 +241,7 @@ export class PXL3DEngine {
   }
 
   async loadDepthMap(file: Blob | File): Promise<void> {
-    this.customDepthMap = await this.imageWorker.decodeImage(file, 360);
+    this.customDepthMap = await this.imageWorker.decodeImage(file, 1024);
     this.project.generation.depthMethod = "depth-map";
     this.regenerateParticles();
   }
