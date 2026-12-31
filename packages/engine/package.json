@@ -1,0 +1,30 @@
+{
+  "name": "@pxl3d/engine",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@pxl3d/animation": "workspace:*",
+    "@pxl3d/effects": "workspace:*",
+    "@pxl3d/image-processing": "workspace:*",
+    "@pxl3d/project-format": "workspace:*",
+    "gifenc": "^1.0.3",
+    "three": "^0.172.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.172.0"
+  }
+}

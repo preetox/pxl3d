@@ -1,0 +1,24 @@
+{
+  "name": "@pxl3d/project-format",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/entry.js",
+  "types": "./dist/entry.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/entry.d.ts",
+      "import": "./dist/entry.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@pxl3d/animation": "workspace:*",
+    "@pxl3d/effects": "workspace:*",
+    "fflate": "^0.8.2",
+    "zod": "^3.24.1"
+  }
+}

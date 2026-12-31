@@ -1,0 +1,17 @@
+{
+  "name": "PXL3D Studio",
+  "short_name": "PXL3D",
+  "description": "Open-Source 3D Particle Engine & Creative Studio. Turn Pixels Into Dimensions.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b0f",
+  "theme_color": "#090b0f",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
