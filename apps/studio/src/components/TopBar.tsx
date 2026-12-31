@@ -9,7 +9,8 @@ import {
   Sparkles,
   Undo2,
 } from "lucide-react";
-import { useStudioStore, type NavSection } from "../stores/useStudioStore";
+import { useStudioStore, type NavSection, type UiMode } from "../stores/useStudioStore";
+import { Button, IconButton, NavigationButton, SegmentedControl } from "./ui";
 
 interface TopBarProps {
   onSaveProject: () => void;
@@ -37,141 +38,125 @@ export function TopBar({ onSaveProject, onUndo, onRedo }: TopBarProps) {
   const setActiveDialog = useStudioStore((s) => s.setActiveDialog);
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-studio-border bg-studio-panel px-3 gap-2">
-      {/* Left: Brand & Project Name */}
-      <div className="flex items-center gap-2 min-w-0">
+    <header className="flex h-14 shrink-0 items-center justify-between border-b border-studio-border bg-studio-panel px-3 sm:px-4 gap-3">
+      {/* Left: Brand, editable project name & save indicator */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
           onClick={() => setNavSection("home")}
-          className="flex items-center gap-2 shrink-0 hover:opacity-90"
-          title="Go to Home"
+          className="flex items-center gap-2.5 shrink-0 rounded-lg p-1 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/60"
+          title="Back to Home"
         >
-          <img src="/icon.svg" alt="PXL3D" className="h-6 w-6 rounded" />
-          <span className="text-sm font-semibold tracking-tight text-studio-text hidden sm:inline">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-studio-borderLight bg-studio-surface shadow-control">
+            <img src="/icon.svg" alt="PXL3D" className="h-6 w-6 rounded" />
+          </div>
+          <span className="hidden sm:inline text-[15px] font-semibold tracking-tight text-studio-text">
             PXL3D
           </span>
         </button>
-        <span className="text-studio-border hidden sm:inline">/</span>
+
+        <span className="hidden sm:inline h-5 w-px bg-studio-border" aria-hidden="true" />
+
         <input
           type="text"
           value={project.name}
           onChange={(e) => renameProject(e.target.value)}
           aria-label="Project name"
-          className="h-7 min-w-0 flex-1 max-w-[140px] sm:max-w-[180px] truncate rounded bg-transparent px-1.5 text-xs font-medium text-studio-text hover:bg-studio-surface focus:bg-studio-surface focus:outline-none focus:ring-1 focus:ring-studio-accent"
+          className="h-8 min-w-0 flex-1 max-w-[140px] sm:max-w-[190px] truncate rounded-lg border border-transparent bg-transparent px-2 text-[14px] font-medium text-studio-text transition-colors hover:border-studio-border hover:bg-studio-surface focus:border-studio-accent focus:bg-studio-surface focus:outline-none focus:ring-2 focus:ring-studio-accent/30"
         />
+
         <span
-          className="hidden lg:inline-flex items-center gap-1.5 rounded border border-studio-border/80 bg-studio-surface px-2 py-0.5 text-[10px] text-studio-muted"
-          title="Autosaves quietly in your browser"
+          className="hidden xl:inline-flex items-center gap-1.5 rounded-md border border-studio-border bg-studio-bg px-2.5 py-1 text-[12px] font-medium text-studio-secondary"
+          title="Changes autosave locally in your browser"
         >
           <span
-            className={`h-1.5 w-1.5 rounded-full ${
+            className={`h-2 w-2 rounded-full ${
               saveStatus === "saved"
                 ? "bg-emerald-400"
                 : saveStatus === "saving"
                   ? "bg-amber-400"
-                  : "bg-sky-400"
+                  : "bg-studio-accent"
             }`}
           />
-          {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving..." : "Unsaved"}
+          {saveStatus === "saved" ? "Saved" : saveStatus === "saving" ? "Saving…" : "Unsaved"}
         </span>
       </div>
 
-      {/* Center: Primary 4-item navigation (desktop/tablet) */}
+      {/* Center: Primary 4-item navigation */}
       <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = navSection === item.id;
           return (
-            <button
+            <NavigationButton
               key={item.id}
-              type="button"
+              active={active}
               onClick={() => setNavSection(item.id)}
-              className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
-                active
-                  ? "bg-studio-accent/15 text-studio-accent"
-                  : "text-studio-muted hover:bg-studio-hover hover:text-studio-text"
-              }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon
+                className={`h-[18px] w-[18px] ${active ? "text-studio-accent" : "text-studio-muted"}`}
+                strokeWidth={1.85}
+              />
               <span>{item.label}</span>
-            </button>
+            </NavigationButton>
           );
         })}
       </nav>
 
-      {/* Right: Mode switch, Undo/Redo, Save, Library */}
-      <div className="flex shrink-0 items-center gap-1.5">
-        {/* Simple / Advanced toggle */}
-        <div
-          className="hidden sm:flex items-center rounded-md border border-studio-border bg-studio-surface p-0.5"
-          role="group"
-          aria-label="Interface mode"
-        >
-          <button
-            type="button"
-            onClick={() => setUiMode("simple")}
-            className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
-              uiMode === "simple"
-                ? "bg-studio-accent text-studio-bg"
-                : "text-studio-muted hover:text-studio-text"
-            }`}
-          >
-            Simple
-          </button>
-          <button
-            type="button"
-            onClick={() => setUiMode("advanced")}
-            className={`flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium transition-colors ${
-              uiMode === "advanced"
-                ? "bg-studio-accent text-studio-bg"
-                : "text-studio-muted hover:text-studio-text"
-            }`}
-          >
-            <SlidersHorizontal className="h-2.5 w-2.5" />
-            Advanced
-          </button>
+      {/* Right: Mode switch, Undo/Redo, Library, Save */}
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="hidden sm:block">
+          <SegmentedControl<UiMode>
+            value={uiMode}
+            onChange={setUiMode}
+            ariaLabel="Interface mode"
+            options={[
+              { value: "simple", label: "Simple" },
+              {
+                value: "advanced",
+                label: "Advanced",
+                icon: <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.85} />,
+              },
+            ]}
+          />
         </div>
 
-        <button
-          type="button"
-          onClick={onUndo}
-          disabled={historyLen === 0}
-          title="Undo (Ctrl/Cmd+Z)"
-          aria-label="Undo"
-          className="hidden lg:flex h-7 w-7 items-center justify-center rounded text-studio-muted hover:bg-studio-hover hover:text-studio-text disabled:opacity-35 disabled:pointer-events-none"
-        >
-          <Undo2 className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={onRedo}
-          disabled={futureLen === 0}
-          title="Redo (Ctrl/Cmd+Shift+Z)"
-          aria-label="Redo"
-          className="hidden lg:flex h-7 w-7 items-center justify-center rounded text-studio-muted hover:bg-studio-hover hover:text-studio-text disabled:opacity-35 disabled:pointer-events-none"
-        >
-          <Redo2 className="h-3.5 w-3.5" />
-        </button>
+        <div className="hidden lg:flex items-center gap-0.5 border-l border-studio-border pl-2">
+          <IconButton
+            label="Undo (Ctrl/Cmd+Z)"
+            size="sm"
+            disabled={historyLen === 0}
+            onClick={onUndo}
+          >
+            <Undo2 className="h-[18px] w-[18px]" strokeWidth={1.85} />
+          </IconButton>
+          <IconButton
+            label="Redo (Ctrl/Cmd+Shift+Z)"
+            size="sm"
+            disabled={futureLen === 0}
+            onClick={onRedo}
+          >
+            <Redo2 className="h-[18px] w-[18px]" strokeWidth={1.85} />
+          </IconButton>
+        </div>
 
-        <button
-          type="button"
+        <IconButton
+          label="Saved projects"
+          size="sm"
           onClick={() => setActiveDialog("library")}
-          title="Saved Projects"
-          aria-label="Saved Projects"
-          className="flex h-7 w-7 items-center justify-center rounded text-studio-muted hover:bg-studio-hover hover:text-studio-text"
         >
-          <FolderOpen className="h-3.5 w-3.5" />
-        </button>
+          <FolderOpen className="h-[18px] w-[18px]" strokeWidth={1.85} />
+        </IconButton>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="sm"
           onClick={onSaveProject}
-          title="Save Project (Ctrl/Cmd+S)"
-          className="flex h-7 items-center gap-1 rounded border border-studio-border bg-studio-surface px-2.5 text-[11px] font-medium text-studio-text hover:border-studio-accent/60 hover:bg-studio-hover transition-colors"
+          title="Save project (Ctrl/Cmd+S)"
         >
-          <Save className="h-3.5 w-3.5 text-studio-accent" />
+          <Save className="h-[17px] w-[17px]" strokeWidth={2} />
           <span className="hidden sm:inline">Save</span>
-        </button>
+        </Button>
       </div>
     </header>
   );

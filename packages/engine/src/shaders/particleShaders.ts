@@ -96,22 +96,24 @@ void main() {
   // Add interactive physics offset
   pos += aOffset;
 
-  // GPU cursor interaction fallback when CPU spring loop is bypassed on very large clouds
-  if (uPointerActive > 0.5 && uInteractionMode > 0 && uInteractionRadius > 0.01) {
+  // Smooth GPU cursor interaction fallback when CPU spring loop is bypassed on very large clouds
+  if (uPointerActive > 0.002 && uInteractionMode > 0 && uInteractionRadius > 0.01) {
     vec3 pd = pos - uPointerWorld;
     float pDist = length(pd) + 0.0001;
     if (pDist < uInteractionRadius) {
-      float fall = (1.0 - pDist / uInteractionRadius) * uInteractionStrength * 0.45;
+      float norm = 1.0 - pDist / uInteractionRadius;
+      float eased = norm * norm * (3.0 - 2.0 * norm);
+      float fall = eased * uPointerActive * uInteractionStrength * 0.55;
       vec3 pDir = pd / pDist;
       if (uInteractionMode == 1) {
         // attract / magnetic
         pos -= pDir * fall;
       } else if (uInteractionMode == 2) {
-        // repel
+        // repel (smooth glide)
         pos += pDir * fall;
       } else if (uInteractionMode == 3) {
         // vortex
-        float va = fall * 1.4;
+        float va = fall * 1.3;
         float cv = cos(va);
         float sv = sin(va);
         vec2 rel = pos.xy - uPointerWorld.xy;

@@ -1,61 +1,49 @@
-# PXL3D — Turn Pixels Into Dimensions
+# PXL3D
 
-**Open-source 3D particle engine & local-first browser creative studio.**
+Turn any photo into interactive 3D particles right in your browser.
 
-PXL3D converts uploaded images (PNG, JPEG, WebP) and procedural geometry into thousands of interactive, GPU-accelerated 3D particles rendered with Three.js WebGL2 and custom GLSL shaders.
+Try it live: **https://pxl3d.pxl3d.workers.dev**
 
-Everything runs **100% locally in the browser** — no accounts, no cloud uploads, no tracking.
+No accounts, no uploads to a server, no tracking. Everything runs locally on your GPU using Three.js, WebGL2, and custom GLSL shaders.
 
-## Monorepo Architecture
+---
 
-```text
-pxl3d/
-├── apps/
-│   └── studio/              # Browser-based creative studio (React + Vite + Tailwind + Zustand)
-├── packages/
-│   ├── engine/              # Framework-independent PXL3DEngine (Three.js + WebGL2 + GLSL + 14 generators)
-│   ├── image-processing/    # Pixel sampling, Sobel edge maps, procedural depth maps, seeded PRNG
-│   ├── animation/           # Timeline engine, keyframes, 15 easing curves
-│   ├── effects/             # 18 modular effects + conflict detection + GPU uniform compiler
-│   ├── presets/             # 20 built-in distinct presets + JSON import/export
-│   └── project-format/      # .pxl3d versioned ZIP format (fflate + Zod) + IndexedDB library store
-├── examples/
-│   ├── vanilla/             # Using PXL3DEngine without React
-│   ├── react/               # Integrating PXL3DEngine in a React hook
-│   └── custom-generator/    # Registering a custom particle generator
-├── docs/                    # Architecture, Engine API, Project Format
-└── .github/workflows/       # CI pipeline
-```
+## Why I built this
 
-## Key Features
+Most web particle demos look cool for five seconds, then you realize they're hardcoded animations you can't actually use. I wanted a proper creative tool where anyone can drop in an image, sculpt it in 3D, play with presets and motion, and export a real PNG, GIF, WebM, or editable project file — and also a clean, reusable TypeScript engine underneath for developers.
 
-- **14 Real Particle Generators**: 2D Image, Depth Surface, Volumetric Image, Point Cloud, Grid, Random Scatter, Fibonacci Sphere, Spiral, Galaxy, Wave Surface, Tunnel, Particle Field, Double Helix, and customizable Torus Knot.
-- **Custom GLSL Particle Shaders**: 7 procedural shapes (`circle`, `square`, `soft-circle`, `pixel`, `cross`, `diamond`, `ring`), 8 color modes, additive/normal blending, glow, contrast/saturation, depth fade, and GPU morph interpolation.
-- **Interactive Physics**: Mouse & touch raycast force field (repel, attract, magnetic, local vortex, cursor wave) with spring return and damping.
-- **18 Modular Effects**: Explosion, Assembly, Wave, Ripple, Vortex, Spiral, Turbulence, Noise, Magnetic, Gravity, Float, Scatter, Pulse, Dissolve, Color Shift, Depth Push, Trails, and Orbit — with conflict warnings.
-- **Animation Timeline**: Keyframe tracks, 15 easing functions, loop/reverse playback, scrubbing, and morph transitions.
-- **Audio Reactivity (Optional, Local-Only)**: Web Audio API bass/mid/treble modulation via audio file or explicit microphone permission.
-- **Portable `.pxl3d` Projects & IndexedDB**: Save locally with debounced autosave, thumbnails, search, duplicate/delete, and download/import versioned `.pxl3d` ZIP archives with path-traversal and size protection.
-- **Real Export Studio**: PNG (1x/2x/4x, optional transparency), WebM video (`MediaRecorder`), and real animated GIF (`gifenc` quantized encoder).
-- **Offline App Shell (PWA)**: Service worker caches the studio shell without caching user assets.
+## What's inside
 
-## Quick Start
+- **Studio (`apps/studio`)** — A browser editor with two modes:
+  - **Simple mode (default):** Upload an image, pick a preset, tweak detail, dot size, 3D depth, color, hover reaction, and background.
+  - **Advanced mode:** All 14 particle generators, custom depth maps, 18 shader effects, morphing, detailed physics, camera controls, timeline keyframes, and local audio reactivity.
+- **Engine (`packages/engine`)** — Framework-independent `PXL3DEngine` built on Three.js + WebGL2. Supports up to **1,000,000 particles** on Ultra quality with an automatic GPU cursor force-field fallback above 65k particles.
+- **Image Processing (`packages/image-processing`)** — Decodes and samples images off the main thread in a Web Worker using transferable `ArrayBuffer`s.
+- **Project Format (`packages/project-format`)** — Portable `.pxl3d` ZIP archives (with Zod validation and path-traversal checks) plus local IndexedDB autosave.
+- **Presets (`packages/presets`)**, **Effects (`packages/effects`)**, **Animation (`packages/animation`)** — Modular packages that can be used independently.
+
+## Running it locally
+
+You'll need Node.js 20+ and `pnpm`.
 
 ```bash
+git clone https://github.com/preetox/pxl3d.git
+cd pxl3d
 pnpm install
 pnpm dev
 ```
 
-## Build & Test Commands
+Useful scripts:
 
 ```bash
-pnpm typecheck      # Strict TypeScript across all workspaces
-pnpm test           # Run Vitest unit test suites
-pnpm build:packages # Build all library packages
-pnpm build          # Build PXL3D Studio production bundle
+pnpm typecheck      # Check TypeScript across all packages
+pnpm lint           # Run ESLint
+pnpm test           # Run Vitest unit tests
+pnpm build:packages # Build the reusable packages
+pnpm build          # Build the Studio production bundle
 ```
 
-## Engine API Example
+## Using just the engine
 
 ```ts
 import { PXL3DEngine } from "@pxl3d/engine";
@@ -63,15 +51,34 @@ import { PXL3DEngine } from "@pxl3d/engine";
 const engine = new PXL3DEngine({ canvas, quality: "high" });
 await engine.initialize();
 await engine.loadImage(file);
-engine.updateGeneration({ mode: "volumetric-image", depthIntensity: 1.4 });
+
+engine.updateGeneration({ mode: "depth-surface", depthIntensity: 1.2 });
 engine.morphToMode("galaxy", 1200);
+
+// Clean up WebGL resources when done
 engine.dispose();
 ```
 
-## Self-Hosting / Cloudflare Workers Deployment
+Check out `examples/` for vanilla TypeScript, React hook, and custom generator snippets.
 
-PXL3D Studio builds to a static bundle in `apps/studio/dist` and includes `apps/studio/wrangler.jsonc` configured for Cloudflare Workers Static Assets (SPA routing).
+## Repo layout
+
+```text
+apps/studio/                React + Vite + Tailwind creative studio
+packages/engine/            Core Three.js/WebGL2 engine & GLSL shaders
+packages/image-processing/  Web Worker pixel sampling & procedural depth maps
+packages/animation/         Keyframes, easing curves & timeline controller
+packages/effects/           18 shader effects & uniform compiler
+packages/presets/           20 built-in presets + JSON import/export
+packages/project-format/    .pxl3d ZIP format & IndexedDB helpers
+examples/                   Vanilla, React, and custom generator examples
+docs/                       Architecture & project format notes
+```
+
+## Contributing
+
+Issues and PRs are welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md). If you find a security issue, please check [SECURITY.md](./SECURITY.md).
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+MIT — do whatever you want with it. See [LICENSE](./LICENSE).

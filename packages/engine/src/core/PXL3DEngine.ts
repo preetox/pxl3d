@@ -76,6 +76,8 @@ export class PXL3DEngine {
   private raycaster = new THREE.Raycaster();
   private interactionPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   private pointerWorld = new THREE.Vector3();
+  private smoothedPointerWorld = new THREE.Vector3();
+  private smoothedPointerActive = 0;
 
   private rafId: number | null = null;
   private disposed = false;
@@ -228,9 +230,11 @@ export class PXL3DEngine {
         width: img.width,
         height: img.height,
       };
-      this.project.generation.mode = "image";
-      this.project.generation.density = 1.0;
-      this.project.generation.sampleStep = 1;
+      // Preserve image mode if user already picked one (image / depth-surface / volumetric-image)
+      const imageModes = new Set(["image", "depth-surface", "volumetric-image"]);
+      if (!imageModes.has(this.project.generation.mode)) {
+        this.project.generation.mode = "image";
+      }
       this.regenerateParticles();
       return { width: img.width, height: img.height };
     } finally {
@@ -433,6 +437,14 @@ export class PXL3DEngine {
 
   async enableAudioMicrophone(): Promise<void> {
     await this.audio.startMicrophone();
+    this.audioConfig.enabled = true;
+  }
+
+  async enableAudioSystem(onEnded?: () => void): Promise<void> {
+    await this.audio.startSystemAudio(() => {
+      this.audioConfig.enabled = false;
+      onEnded?.();
+    });
     this.audioConfig.enabled = true;
   }
 
@@ -777,13 +789,13 @@ export class PXL3DEngine {
     const n = this.currentBuffers.count;
     const radius = this.project.physics.interactionRadius;
     const radiusSq = radius * radius;
-    const strength = this.project.physics.interactionStrength * 0.015;
+    const strength = this.project.physics.interactionStrength * 0.011;
     const damping = this.project.physics.damping;
     const spring = this.project.physics.springStrength;
     const maxD = this.project.physics.maxDisplacement;
 
     // Adaptive fallback: <= 65k uses CPU spring-damped velocity persistence;
-    // > 65k seamlessly switches to GPU vertex-shader cursor force field.
+    // > 65k seamlessly switches to smooth GPU vertex-shader cursor force field.
     const useCpuSpring = n <= 65000;
     const shouldInteract = this.pointerActive && mode !== "none";
     let moved = false;
@@ -791,7 +803,16 @@ export class PXL3DEngine {
     if (shouldInteract) {
       this.raycaster.setFromCamera(this.pointerNDC, this.activeCamera);
       this.raycaster.ray.intersectPlane(this.interactionPlane, this.pointerWorld);
+      if (this.smoothedPointerActive < 0.02) {
+        // Snap smoothly on first hover so it doesn't drag in from the origin
+        this.smoothedPointerWorld.copy(this.pointerWorld);
+      } else {
+        this.smoothedPointerWorld.lerp(this.pointerWorld, 0.14);
+      }
     }
+
+    const targetActive = shouldInteract ? 1.0 : 0.0;
+    this.smoothedPointerActive += (targetActive - this.smoothedPointerActive) * 0.1;
 
     if (this.material) {
       const u = this.material.uniforms;
@@ -805,16 +826,16 @@ export class PXL3DEngine {
               : mode === "wave"
                 ? 4
                 : 0;
-      (u.uPointerWorld!.value as THREE.Vector3).copy(this.pointerWorld);
-      u.uPointerActive!.value = !useCpuSpring && shouldInteract ? 1.0 : 0.0;
+      (u.uPointerWorld!.value as THREE.Vector3).copy(this.smoothedPointerWorld);
+      u.uPointerActive!.value = !useCpuSpring ? this.smoothedPointerActive : 0.0;
       u.uInteractionMode!.value = gpuMode;
       u.uInteractionStrength!.value = this.project.physics.interactionStrength;
       u.uInteractionRadius!.value = this.project.physics.interactionRadius;
     }
 
-    const px = this.pointerWorld.x;
-    const py = this.pointerWorld.y;
-    const pz = this.pointerWorld.z;
+    const px = this.smoothedPointerWorld.x;
+    const py = this.smoothedPointerWorld.y;
+    const pz = this.smoothedPointerWorld.z;
 
     const stepCount = useCpuSpring ? n : 0;
     for (let i = 0; i < stepCount; i++) {
@@ -826,7 +847,7 @@ export class PXL3DEngine {
       let vy = vel[i3 + 1] ?? 0;
       let vz = vel[i3 + 2] ?? 0;
 
-      if (shouldInteract) {
+      if (this.smoothedPointerActive > 0.01 && mode !== "none") {
         const cx = (pos[i3] ?? 0) + ox;
         const cy = (pos[i3 + 1] ?? 0) + oy;
         const cz = (pos[i3 + 2] ?? 0) + oz;
@@ -836,20 +857,22 @@ export class PXL3DEngine {
         const dSq = dx * dx + dy * dy + dz * dz;
         if (dSq < radiusSq && dSq > 0.0001) {
           const d = Math.sqrt(dSq);
-          const falloff = (1 - d / radius) * strength;
+          const norm = 1 - d / radius;
+          // Cubic smoothstep falloff for silky fluid motion
+          const falloff = norm * norm * (3 - 2 * norm) * strength * this.smoothedPointerActive;
           if (mode === "repel") {
-            vx += (dx / d) * falloff * 2.2;
-            vy += (dy / d) * falloff * 2.2;
-            vz += (dz / d) * falloff * 1.4;
+            vx += (dx / d) * falloff * 2.0;
+            vy += (dy / d) * falloff * 2.0;
+            vz += (dz / d) * falloff * 1.1;
           } else if (mode === "attract" || mode === "magnetic") {
-            vx -= (dx / d) * falloff * 1.8;
-            vy -= (dy / d) * falloff * 1.8;
-            vz -= (dz / d) * falloff * 1.0;
+            vx -= (dx / d) * falloff * 1.7;
+            vy -= (dy / d) * falloff * 1.7;
+            vz -= (dz / d) * falloff * 0.9;
           } else if (mode === "vortex") {
-            vx += (-dy / d) * falloff * 2.2;
-            vy += (dx / d) * falloff * 2.2;
+            vx += (-dy / d) * falloff * 2.0;
+            vy += (dx / d) * falloff * 2.0;
           } else if (mode === "wave") {
-            vz += Math.sin(d * 6 - this.elapsedTime * 8) * falloff * 3.0;
+            vz += Math.sin(d * 6 - this.elapsedTime * 8) * falloff * 2.8;
           }
         }
       }

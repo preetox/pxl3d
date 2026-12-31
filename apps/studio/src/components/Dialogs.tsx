@@ -28,6 +28,7 @@ import {
 } from "@pxl3d/project-format";
 import { downloadBlob } from "@pxl3d/engine";
 import { useStudioStore } from "../stores/useStudioStore";
+import { Button, IconButton } from "./ui";
 
 interface DialogsProps {
   engineRef: React.MutableRefObject<PXL3DEngine | null>;
@@ -210,39 +211,34 @@ export function Dialogs({ engineRef, onNewProject, onOpenStoredProject }: Dialog
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-lg rounded-lg border border-studio-border bg-studio-panel shadow-2xl overflow-hidden">
+      <div className="w-full max-w-lg rounded-2xl border border-studio-borderLight bg-studio-panel shadow-panel overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-studio-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-studio-text flex items-center gap-2">
+        <div className="flex items-center justify-between border-b border-studio-border px-5 py-3.5">
+          <h2 className="text-[15px] font-semibold text-studio-text flex items-center gap-2.5">
             {activeDialog === "export" && (
               <>
-                <Download className="h-4 w-4 text-studio-accent" /> Export Studio
+                <Download className="h-5 w-5 text-studio-accent" strokeWidth={1.9} /> Export Studio
               </>
             )}
             {activeDialog === "library" && (
               <>
-                <FolderOpen className="h-4 w-4 text-studio-accent" /> Local Project Library
+                <FolderOpen className="h-5 w-5 text-studio-accent" strokeWidth={1.9} /> Local Project Library
               </>
             )}
             {activeDialog === "audio" && (
               <>
-                <Music className="h-4 w-4 text-studio-accent" /> Audio-Reactive Particles
+                <Music className="h-5 w-5 text-studio-accent" strokeWidth={1.9} /> Audio-Reactive Particles
               </>
             )}
             {activeDialog === "shortcuts" && (
               <>
-                <Keyboard className="h-4 w-4 text-studio-accent" /> Keyboard Shortcuts
+                <Keyboard className="h-5 w-5 text-studio-accent" strokeWidth={1.9} /> Keyboard Shortcuts
               </>
             )}
           </h2>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close dialog"
-            className="text-studio-muted hover:text-studio-text"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <IconButton label="Close dialog" size="sm" onClick={close}>
+            <X className="h-[18px] w-[18px]" strokeWidth={1.85} />
+          </IconButton>
         </div>
 
         {/* Body */}
@@ -407,31 +403,20 @@ export function Dialogs({ engineRef, onNewProject, onOpenStoredProject }: Dialog
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleDownloadArchive()}
-                  className="rounded border border-studio-border bg-studio-surface px-3 py-2 text-xs text-studio-text hover:border-studio-accent"
-                >
+              <div className="flex items-center justify-between gap-2 pt-2">
+                <Button variant="secondary" size="md" onClick={() => handleDownloadArchive()}>
                   Editable Project (.pxl3d)
-                </button>
+                </Button>
                 <div className="flex gap-2">
                   {exporting ? (
-                    <button
-                      type="button"
-                      onClick={() => abortRef.current?.abort()}
-                      className="rounded border border-rose-500/50 bg-rose-500/15 px-3 py-2 text-xs text-rose-300"
-                    >
+                    <Button variant="destructive" size="md" onClick={() => abortRef.current?.abort()}>
                       Cancel
-                    </button>
+                    </Button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={handleExport}
-                      className="rounded bg-studio-accent px-4 py-2 text-xs font-semibold text-studio-bg hover:bg-studio-accentHover"
-                    >
+                    <Button variant="primary" size="md" onClick={handleExport}>
+                      <Download className="h-[18px] w-[18px]" strokeWidth={2} />
                       Export {exportFormat.toUpperCase()}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -565,9 +550,40 @@ export function Dialogs({ engineRef, onNewProject, onOpenStoredProject }: Dialog
                 uploaded or transmitted. Microphone access is only requested when you click the
                 button below.
               </p>
+              <div className="space-y-2">
+                <Button
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onClick={async () => {
+                    try {
+                      await engineRef.current?.enableAudioSystem(() => {
+                        setAudioActive(false);
+                        showToast("Music audio capture stopped.", "info");
+                      });
+                      setAudioActive(true);
+                      showToast("Reacting to currently playing music.", "success");
+                    } catch (e) {
+                      showToast(
+                        e instanceof Error ? e.message : "Audio capture cancelled.",
+                        "error",
+                      );
+                    }
+                  }}
+                >
+                  <Music className="h-[18px] w-[18px]" strokeWidth={2} />
+                  React to Currently Playing Music (Tab / System Audio)
+                </Button>
+                <p className="text-[11px] text-studio-muted">
+                  On Chrome or Edge, choose a tab (like YouTube or Spotify Web) or your screen and
+                  check &ldquo;Share audio&rdquo;.
+                </p>
+              </div>
+
               <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="md"
                   onClick={async () => {
                     try {
                       await engineRef.current?.enableAudioMicrophone();
@@ -580,12 +596,13 @@ export function Dialogs({ engineRef, onNewProject, onOpenStoredProject }: Dialog
                       );
                     }
                   }}
-                  className="flex items-center justify-center gap-2 rounded border border-studio-border bg-studio-surface py-2.5 text-xs text-studio-text hover:border-studio-accent"
                 >
-                  <Mic className="h-4 w-4 text-studio-accent" /> Use Microphone
-                </button>
-                <button
-                  type="button"
+                  <Mic className="h-[18px] w-[18px] text-studio-accent" strokeWidth={1.85} />
+                  Use Microphone
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
                   onClick={() => {
                     const input = document.createElement("input");
                     input.type = "file";
@@ -603,10 +620,10 @@ export function Dialogs({ engineRef, onNewProject, onOpenStoredProject }: Dialog
                     };
                     input.click();
                   }}
-                  className="flex items-center justify-center gap-2 rounded border border-studio-border bg-studio-surface py-2.5 text-xs text-studio-text hover:border-studio-accent"
                 >
-                  <Music className="h-4 w-4 text-studio-accent" /> Load Audio File
-                </button>
+                  <Music className="h-[18px] w-[18px] text-studio-accent" strokeWidth={1.85} />
+                  Load Audio File
+                </Button>
               </div>
 
               {audioActive && (

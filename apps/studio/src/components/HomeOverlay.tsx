@@ -1,4 +1,5 @@
 import { ImagePlus, Sparkles, Wand2 } from "lucide-react";
+import { Button } from "./ui";
 
 interface HomeOverlayProps {
   onUploadImage: () => void;
@@ -13,57 +14,47 @@ export function HomeOverlay({
 }: HomeOverlayProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-4">
-      <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-studio-border/90 bg-studio-panel/85 p-6 shadow-2xl backdrop-blur-md">
-        <div className="flex flex-col items-center text-center space-y-2">
-          <img src="/icon.svg" alt="PXL3D" className="h-11 w-11 rounded-xl" />
-          <h1 className="text-2xl font-semibold tracking-tight text-studio-text">
+      <div className="pointer-events-auto w-full max-w-[440px] rounded-2xl border border-studio-borderLight bg-[#121219]/95 p-7 shadow-panel backdrop-blur-lg">
+        <div className="flex flex-col items-center text-center space-y-2.5">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-studio-borderLight bg-studio-surface shadow-control">
+            <img src="/icon.svg" alt="PXL3D" className="h-8 w-8 rounded-md" />
+          </div>
+          <h1 className="text-[24px] font-semibold tracking-tight text-studio-text leading-snug">
             Turn Pixels Into Dimensions.
           </h1>
-          <p className="text-xs leading-relaxed text-studio-muted max-w-sm">
-            Drop in any photo and reshape it into thousands of interactive 3D particles right in
-            your browser. Private, fast, and no 3D experience required.
+          <p className="text-[14px] leading-relaxed text-studio-secondary max-w-sm">
+            Upload any photo to turn it into thousands of interactive 3D dots right in your browser.
+            No 3D experience needed.
           </p>
         </div>
 
-        <div className="mt-5 space-y-2.5">
-          <button
-            type="button"
-            onClick={onUploadImage}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-studio-accent px-4 py-2.5 text-sm font-semibold text-studio-bg shadow-sm hover:bg-studio-accentHover transition-colors"
-          >
-            <ImagePlus className="h-4 w-4" />
+        <div className="mt-6 space-y-2.5">
+          <Button variant="primary" size="lg" fullWidth onClick={onUploadImage}>
+            <ImagePlus className="h-5 w-5" strokeWidth={2} />
             Upload an Image
-          </button>
+          </Button>
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={onExplorePresets}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-studio-border bg-studio-surface px-3 py-2 text-xs font-medium text-studio-text hover:border-studio-accent/60 hover:bg-studio-hover transition-colors"
-            >
-              <Wand2 className="h-3.5 w-3.5 text-studio-accent" />
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button variant="secondary" size="md" fullWidth onClick={onExplorePresets}>
+              <Wand2 className="h-[18px] w-[18px] text-studio-accent" strokeWidth={1.85} />
               Explore Presets
-            </button>
-            <button
-              type="button"
-              onClick={onStartExample}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-studio-border bg-studio-surface px-3 py-2 text-xs font-medium text-studio-text hover:border-studio-accent/60 hover:bg-studio-hover transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-studio-accent" />
-              Start with Example
-            </button>
+            </Button>
+            <Button variant="secondary" size="md" fullWidth onClick={onStartExample}>
+              <Sparkles className="h-[18px] w-[18px] text-studio-accent" strokeWidth={1.85} />
+              Try Example
+            </Button>
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-studio-border/80 pt-3.5 text-[10px] text-studio-muted">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 border-t border-studio-border pt-4 text-[12px] text-studio-muted">
           <span>1. Upload</span>
-          <span className="opacity-40">→</span>
+          <span aria-hidden="true">→</span>
           <span>2. Particles</span>
-          <span className="opacity-40">→</span>
+          <span aria-hidden="true">→</span>
           <span>3. Style</span>
-          <span className="opacity-40">→</span>
+          <span aria-hidden="true">→</span>
           <span>4. Play</span>
-          <span className="opacity-40">→</span>
+          <span aria-hidden="true">→</span>
           <span>5. Export</span>
         </div>
       </div>

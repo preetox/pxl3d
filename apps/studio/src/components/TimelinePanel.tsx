@@ -1,5 +1,6 @@
 import { Pause, Play, Repeat, RotateCcw, Square, X } from "lucide-react";
 import { useStudioStore } from "../stores/useStudioStore";
+import { Button, IconButton } from "./ui";
 
 interface TimelinePanelProps {
   onPlay: () => void;
@@ -18,59 +19,51 @@ export function TimelinePanel({ onPlay, onPause, onStop, onSeek }: TimelinePanel
   const pct = timeline.duration > 0 ? (time / timeline.duration) * 100 : 0;
 
   return (
-    <div className="flex h-44 shrink-0 flex-col border-t border-studio-border bg-studio-panel">
+    <div className="flex h-48 shrink-0 flex-col border-t border-studio-border bg-studio-panel">
       {/* Timeline Header */}
-      <div className="flex h-9 items-center justify-between border-b border-studio-border px-3 gap-2">
+      <div className="flex h-12 items-center justify-between border-b border-studio-border px-4 gap-2">
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => (playing ? onPause() : onPlay())}
             aria-label={playing ? "Pause Timeline" : "Play Timeline"}
-            className="flex h-6 w-6 items-center justify-center rounded bg-studio-accent text-studio-bg hover:bg-studio-accentHover"
           >
-            {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-          </button>
-          <button
-            type="button"
-            onClick={onStop}
-            aria-label="Stop Timeline"
-            className="flex h-6 w-6 items-center justify-center rounded border border-studio-border text-studio-muted hover:text-studio-text"
-          >
-            <Square className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
+            {playing ? (
+              <Pause className="h-4 w-4" strokeWidth={2} />
+            ) : (
+              <Play className="h-4 w-4" strokeWidth={2} />
+            )}
+            <span className="hidden sm:inline">{playing ? "Pause" : "Play"}</span>
+          </Button>
+          <IconButton label="Stop timeline" size="sm" onClick={onStop}>
+            <Square className="h-[17px] w-[17px]" strokeWidth={1.85} />
+          </IconButton>
+          <IconButton
+            label="Loop playback"
+            size="sm"
+            active={timeline.loop}
             onClick={() => setTimeline({ ...timeline, loop: !timeline.loop })}
-            title="Loop Playback"
-            className={`flex h-6 w-6 items-center justify-center rounded border ${
-              timeline.loop
-                ? "border-studio-accent text-studio-accent bg-studio-accent/10"
-                : "border-studio-border text-studio-muted"
-            }`}
           >
-            <Repeat className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
+            <Repeat className="h-[17px] w-[17px]" strokeWidth={1.85} />
+          </IconButton>
+          <IconButton
+            label="Reverse playback"
+            size="sm"
+            active={timeline.reverse}
             onClick={() => setTimeline({ ...timeline, reverse: !timeline.reverse })}
-            title="Reverse Playback"
-            className={`flex h-6 w-6 items-center justify-center rounded border ${
-              timeline.reverse
-                ? "border-studio-accent text-studio-accent bg-studio-accent/10"
-                : "border-studio-border text-studio-muted"
-            }`}
           >
-            <RotateCcw className="h-3 w-3" />
-          </button>
+            <RotateCcw className="h-[17px] w-[17px]" strokeWidth={1.85} />
+          </IconButton>
 
-          <span className="ml-2 font-mono text-[11px] tabular-nums text-studio-text">
+          <span className="ml-2 rounded-md border border-studio-border bg-studio-bg px-2 py-1 font-mono text-[12px] tabular-nums text-studio-text">
             {time.toFixed(2)}s{" "}
             <span className="text-studio-muted">/ {timeline.duration.toFixed(1)}s</span>
           </span>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="hidden sm:flex items-center gap-1.5 text-[10px] text-studio-muted">
+          <label className="hidden sm:flex items-center gap-2 text-[12px] font-medium text-studio-secondary">
             <span>Duration</span>
             <input
               type="number"
@@ -83,17 +76,12 @@ export function TimelinePanel({ onPlay, onPause, onStop, onSeek }: TimelinePanel
                   duration: Math.max(1, Math.min(120, Number(e.target.value) || 10)),
                 })
               }
-              className="h-5 w-12 rounded border border-studio-border bg-studio-surface px-1 font-mono text-[10px] text-studio-text"
+              className="h-8 w-14 rounded-lg border border-studio-border bg-studio-surface px-2 font-mono text-[12px] text-studio-text outline-none focus:border-studio-accent"
             />
           </label>
-          <button
-            type="button"
-            onClick={() => setTimelineOpen(false)}
-            aria-label="Close Timeline"
-            className="text-studio-muted hover:text-studio-text"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <IconButton label="Close timeline" size="sm" onClick={() => setTimelineOpen(false)}>
+            <X className="h-[18px] w-[18px]" strokeWidth={1.85} />
+          </IconButton>
         </div>
       </div>
 

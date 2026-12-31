@@ -34,6 +34,44 @@ export class AudioAnalyzer {
     this.active = true;
   }
 
+  async startSystemAudio(onEnded?: () => void): Promise<void> {
+    this.stop();
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      throw new Error(
+        "Tab/system audio capture isn't supported in this browser. Try desktop Chrome or Edge.",
+      );
+    }
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: true,
+    });
+    const audioTracks = stream.getAudioTracks();
+    // Stop video tracks immediately — we only analyze the audio stream locally.
+    stream.getVideoTracks().forEach((t) => t.stop());
+
+    if (audioTracks.length === 0) {
+      stream.getTracks().forEach((t) => t.stop());
+      throw new Error(
+        'No audio track was shared. Please pick a browser tab or screen and check "Share audio".',
+      );
+    }
+
+    const audioOnlyStream = new MediaStream(audioTracks);
+    audioTracks[0]?.addEventListener("ended", () => {
+      this.stop();
+      onEnded?.();
+    });
+
+    this.mediaStream = audioOnlyStream;
+    this.ctx = new AudioContext();
+    this.analyser = this.ctx.createAnalyser();
+    this.analyser.fftSize = 256;
+    this.sourceNode = this.ctx.createMediaStreamSource(audioOnlyStream);
+    this.sourceNode.connect(this.analyser);
+    this.freqData = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
+    this.active = true;
+  }
+
   async startFile(file: File): Promise<void> {
     this.stop();
     this.objectUrl = URL.createObjectURL(file);

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Camera,
   Download,
@@ -20,6 +20,7 @@ import { listGenerators } from "@pxl3d/engine";
 import { exportPresetsToJson, importPresetsFromJson, type Preset } from "@pxl3d/presets";
 import { ALL_BUILT_IN_PRESETS, useStudioStore, type InspectorTab } from "../stores/useStudioStore";
 import { Section, SelectRow, SliderRow, ToggleRow } from "./Controls";
+import { Button, IconButton, PanelHeader } from "./ui";
 
 interface InspectorProps {
   onImportImage: () => void;
@@ -50,7 +51,11 @@ function getPresetSwatch(p: Preset): string {
   return `radial-gradient(circle at 30% 35%, ${c1}cc 0%, ${c2}55 42%, ${bg} 85%)`;
 }
 
-const ADV_TABS: Array<{ id: InspectorTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+const ADV_TABS: Array<{
+  id: InspectorTab;
+  label: string;
+  icon: typeof Camera;
+}> = [
   { id: "generation", label: "Gen", icon: Layers },
   { id: "depth", label: "Depth", icon: Waves },
   { id: "appearance", label: "Look", icon: Palette },
@@ -158,29 +163,25 @@ export function Inspector({
   // ==================== SIMPLE MODE (DEFAULT) ====================
   if (uiMode === "simple") {
     return (
-      <aside className="fixed md:relative right-0 top-12 bottom-14 md:top-auto md:bottom-auto z-30 flex w-80 max-w-[92vw] shrink-0 flex-col border-l border-studio-border bg-studio-panel shadow-2xl md:shadow-none">
-        <div className="flex items-center justify-between border-b border-studio-border px-3.5 py-2.5">
-          <h2 className="text-xs font-semibold text-studio-text">Customize</h2>
-          <button
-            type="button"
-            onClick={() => setInspectorOpen(false)}
-            aria-label="Close panel"
-            className="text-studio-muted hover:text-studio-text md:hidden"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+      <aside className="fixed md:relative right-0 top-14 bottom-16 md:top-auto md:bottom-auto z-30 flex w-80 max-w-[92vw] shrink-0 flex-col border-l border-studio-border bg-studio-panel shadow-panel md:shadow-none">
+        <PanelHeader
+          title="Customize"
+          subtitle="Adjust look and motion"
+          action={
+            <div className="md:hidden">
+              <IconButton label="Close panel" size="sm" onClick={() => setInspectorOpen(false)}>
+                <X className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </IconButton>
+            </div>
+          }
+        />
 
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-5">
           {/* Quick image upload CTA */}
-          <button
-            type="button"
-            onClick={onImportImage}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-studio-accent/50 bg-studio-accent/10 py-2 text-xs font-medium text-studio-accent hover:bg-studio-accent/15 transition-colors"
-          >
-            <ImagePlus className="h-4 w-4" />
+          <Button variant="secondary" size="md" fullWidth onClick={onImportImage}>
+            <ImagePlus className="h-[18px] w-[18px] text-studio-accent" strokeWidth={1.9} />
             Upload Your Image
-          </button>
+          </Button>
 
           {/* Essential Sliders */}
           <Section
@@ -391,14 +392,15 @@ export function Inspector({
             </div>
           </Section>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="md"
+            fullWidth
             onClick={() => setUiMode("advanced")}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-studio-border bg-studio-surface/70 py-2 text-[11px] text-studio-muted hover:text-studio-text hover:border-studio-muted transition-colors"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal className="h-[18px] w-[18px] text-studio-secondary" strokeWidth={1.85} />
             Switch to Advanced Mode
-          </button>
+          </Button>
         </div>
       </aside>
     );
@@ -406,9 +408,9 @@ export function Inspector({
 
   // ==================== ADVANCED MODE ====================
   return (
-    <aside className="fixed md:relative right-0 top-12 bottom-14 md:top-auto md:bottom-auto z-30 flex w-80 max-w-[92vw] shrink-0 flex-col border-l border-studio-border bg-studio-panel shadow-2xl md:shadow-none">
+    <aside className="fixed md:relative right-0 top-14 bottom-16 md:top-auto md:bottom-auto z-30 flex w-80 max-w-[92vw] shrink-0 flex-col border-l border-studio-border bg-studio-panel shadow-panel md:shadow-none">
       {/* Contextual Tabs */}
-      <div className="grid grid-cols-7 border-b border-studio-border bg-studio-bg/60">
+      <div className="grid grid-cols-7 border-b border-studio-border bg-studio-bg/70 p-1 gap-0.5">
         {ADV_TABS.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -418,13 +420,13 @@ export function Inspector({
               type="button"
               onClick={() => setActiveTab(t.id)}
               title={t.label}
-              className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[9px] font-medium transition-colors border-b-2 ${
+              className={`flex flex-col items-center justify-center gap-1 rounded-md py-2 text-[10px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/60 ${
                 active
-                  ? "border-studio-accent text-studio-accent bg-studio-surface/60"
-                  : "border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-surface/30"
+                  ? "bg-studio-surface text-studio-accent border border-studio-borderLight/80 shadow-control"
+                  : "border border-transparent text-studio-muted hover:text-studio-text hover:bg-studio-hover/60"
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2 : 1.8} />
               <span>{t.label}</span>
             </button>
           );

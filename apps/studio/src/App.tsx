@@ -27,6 +27,7 @@ import { HomeOverlay } from "./components/HomeOverlay";
 import { Inspector } from "./components/Inspector";
 import { TimelinePanel } from "./components/TimelinePanel";
 import { TopBar } from "./components/TopBar";
+import { SegmentedControl, ToolbarButton } from "./components/ui";
 import { useStudioStore, type NavSection } from "./stores/useStudioStore";
 
 export function App() {
@@ -196,21 +197,17 @@ export function App() {
         setSourceImageBlob(file);
         if (res) {
           const store = useStudioStore.getState();
+          const imageModes = new Set(["image", "depth-surface", "volumetric-image"]);
+          const nextMode = imageModes.has(store.project.generation.mode)
+            ? store.project.generation.mode
+            : "image";
+          // Keep all user-chosen colors, shape, preset, depth & effects intact
           store.patchGeneration({
-            mode: "image",
-            density: 1.0,
-            sampleStep: 1,
+            mode: nextMode,
             particleCount: Math.max(store.project.generation.particleCount, res.width * res.height),
           });
-          store.patchAppearance({
-            colorMode: "original",
-            particleShape: "pixel",
-            particleSize: 3.4,
-            opacity: 1.0,
-            brightness: 1.15,
-          });
           showToast(
-            `Loaded ${file.name} (${res.width}×${res.height}) — up to 1M dots ready.`,
+            `Applied your settings to ${file.name} (${res.width}×${res.height}).`,
             "success",
           );
         }
@@ -409,115 +406,114 @@ export function App() {
             )}
 
             {/* Top-left telemetry badge */}
-            <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2.5 rounded border border-studio-border/80 bg-studio-panel/85 px-2.5 py-1 text-[10px] font-mono text-studio-muted backdrop-blur-sm">
-              <span className="text-studio-text font-semibold">
+            <div className="pointer-events-none absolute left-3.5 top-3.5 flex items-center gap-2.5 rounded-lg border border-studio-border bg-studio-panel/90 px-3 py-1.5 text-[12px] font-mono text-studio-secondary shadow-control backdrop-blur-sm">
+              <span className="text-studio-text font-semibold tabular-nums">
                 {stats.particleCount.toLocaleString()} pts
               </span>
-              <span>·</span>
-              <span>{stats.fps} FPS</span>
-              <span className="hidden sm:inline">·</span>
+              <span className="text-studio-border">·</span>
+              <span className="tabular-nums">{stats.fps} FPS</span>
+              <span className="hidden sm:inline text-studio-border">·</span>
               <span className="hidden sm:inline">WebGL{stats.webglVersion}</span>
             </div>
 
             {/* Top-right quality selector */}
-            <div className="absolute right-3 top-3 flex items-center gap-1 rounded border border-studio-border/80 bg-studio-panel/85 p-1 backdrop-blur-sm">
-              {(["low", "medium", "high", "ultra"] as const).map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => setQuality(q)}
-                  className={`rounded px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide transition-colors ${
-                    quality === q
-                      ? "bg-studio-accent text-studio-bg"
-                      : "text-studio-muted hover:text-studio-text"
-                  }`}
-                >
-                  {q}
-                </button>
-              ))}
+            <div className="absolute right-3.5 top-3.5">
+              <SegmentedControl
+                value={quality === "auto" ? "high" : quality}
+                onChange={(q) => setQuality(q)}
+                ariaLabel="Rendering quality"
+                size="sm"
+                options={[
+                  { value: "low", label: "Low" },
+                  { value: "medium", label: "Med" },
+                  { value: "high", label: "High" },
+                  { value: "ultra", label: "Ultra" },
+                ]}
+              />
             </div>
 
-            {/* Bottom floating viewport toolbar */}
-            <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-md border border-studio-border/90 bg-studio-panel/90 px-2 py-1 shadow-lg backdrop-blur-sm">
-              <button
-                type="button"
-                title="Play / Pause Simulation (Space)"
+            {/* Redesigned Bottom Floating Viewport Toolbar */}
+            <div
+              role="toolbar"
+              aria-label="Viewport controls"
+              className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-studio-borderLight/90 bg-studio-panel/95 p-1.5 shadow-panel backdrop-blur-md"
+            >
+              <ToolbarButton
+                label={simulationPlaying ? "Pause" : "Play"}
+                showLabel
+                active={simulationPlaying}
                 onClick={() => {
                   const next = !simulationPlaying;
                   setSimulationPlaying(next);
                   if (next) engineRef.current?.play();
                   else engineRef.current?.pause();
                 }}
-                className="flex h-7 w-7 items-center justify-center rounded text-studio-text hover:bg-studio-hover"
               >
-                {simulationPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              </button>
-              <button
-                type="button"
-                title="Reset Simulation"
+                {simulationPlaying ? (
+                  <Pause className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                ) : (
+                  <Play className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                )}
+              </ToolbarButton>
+
+              <ToolbarButton
+                label="Reset simulation"
                 onClick={() => engineRef.current?.resetSimulation()}
-                className="flex h-7 w-7 items-center justify-center rounded text-studio-muted hover:bg-studio-hover hover:text-studio-text"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-              <div className="mx-1 h-4 w-px bg-studio-border" />
-              <button
-                type="button"
-                title="Focus Formation (F)"
+                <RotateCcw className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </ToolbarButton>
+
+              <div className="mx-1 h-5 w-px bg-studio-border" aria-hidden="true" />
+
+              <ToolbarButton
+                label="Focus view (F)"
                 onClick={() => engineRef.current?.focusObject()}
-                className="flex h-7 w-7 items-center justify-center rounded text-studio-muted hover:bg-studio-hover hover:text-studio-text"
               >
-                <Crosshair className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="Toggle Grid"
+                <Crosshair className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </ToolbarButton>
+
+              <ToolbarButton
+                label="Grid"
+                active={showGrid}
                 onClick={() => setShowGrid(!showGrid)}
-                className={`flex h-7 w-7 items-center justify-center rounded ${
-                  showGrid ? "bg-studio-accent/20 text-studio-accent" : "text-studio-muted hover:text-studio-text"
-                }`}
               >
-                <Grid className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="Toggle Axes"
+                <Grid className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </ToolbarButton>
+
+              <ToolbarButton
+                label="Axes"
+                active={showAxes}
                 onClick={() => setShowAxes(!showAxes)}
-                className={`flex h-7 w-7 items-center justify-center rounded ${
-                  showAxes ? "bg-studio-accent/20 text-studio-accent" : "text-studio-muted hover:text-studio-text"
-                }`}
               >
-                <Axis3D className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="Toggle Timeline"
+                <Axis3D className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </ToolbarButton>
+
+              <div className="mx-1 h-5 w-px bg-studio-border" aria-hidden="true" />
+
+              <ToolbarButton
+                label="Timeline"
+                active={timelineOpen}
                 onClick={() => setTimelineOpen(!timelineOpen)}
-                className={`flex h-7 w-7 items-center justify-center rounded ${
-                  timelineOpen ? "bg-studio-accent/20 text-studio-accent" : "text-studio-muted hover:text-studio-text"
-                }`}
               >
-                <Film className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="Audio reactivity"
+                <Film className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </ToolbarButton>
+
+              <ToolbarButton
+                label="Audio reactivity"
                 onClick={() => setActiveDialog("audio")}
-                className="flex h-7 w-7 items-center justify-center rounded text-studio-muted hover:bg-studio-hover hover:text-studio-text"
               >
-                <Music className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="Fullscreen Viewport"
+                <Music className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </ToolbarButton>
+
+              <ToolbarButton
+                label="Fullscreen"
                 onClick={() => {
                   if (document.fullscreenElement) void document.exitFullscreen();
                   else void viewportRef.current?.requestFullscreen();
                 }}
-                className="flex h-7 w-7 items-center justify-center rounded text-studio-muted hover:bg-studio-hover hover:text-studio-text"
               >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
+                <Maximize2 className="h-[18px] w-[18px]" strokeWidth={1.85} />
+              </ToolbarButton>
             </div>
           </div>
 
@@ -549,10 +545,10 @@ export function App() {
         )}
       </div>
 
-      {/* Simple Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="flex md:hidden h-14 shrink-0 items-center justify-around border-t border-studio-border bg-studio-panel px-2"
+        className="flex md:hidden h-16 shrink-0 items-center justify-around border-t border-studio-border bg-studio-panel px-2"
       >
         {(
           [
@@ -569,11 +565,11 @@ export function App() {
               key={item.id}
               type="button"
               onClick={() => setNavSection(item.id)}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-medium transition-colors ${
-                active ? "text-studio-accent" : "text-studio-muted"
+              className={`flex flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium transition-colors ${
+                active ? "text-studio-accent" : "text-studio-muted hover:text-studio-secondary"
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-5 w-5" strokeWidth={active ? 2.1 : 1.85} />
               <span>{item.label}</span>
             </button>
           );
