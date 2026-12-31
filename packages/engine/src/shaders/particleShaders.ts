@@ -96,31 +96,39 @@ void main() {
   // Add interactive physics offset
   pos += aOffset;
 
-  // Smooth GPU cursor interaction fallback when CPU spring loop is bypassed on very large clouds
+  // Smooth, organic GPU cursor interaction (no hollow bald circle)
   if (uPointerActive > 0.002 && uInteractionMode > 0 && uInteractionRadius > 0.01) {
     vec3 pd = pos - uPointerWorld;
     float pDist = length(pd) + 0.0001;
     if (pDist < uInteractionRadius) {
-      float norm = 1.0 - pDist / uInteractionRadius;
+      float u = pDist / uInteractionRadius;
+      float norm = 1.0 - u;
       float eased = norm * norm * (3.0 - 2.0 * norm);
-      float fall = eased * uPointerActive * uInteractionStrength * 0.55;
+      // Per-particle organic variation so dots never flee in a rigid hollow ring
+      float vary = 0.35 + 0.9 * aSeed;
+      float fall = eased * uPointerActive * uInteractionStrength * vary;
       vec3 pDir = pd / pDist;
       if (uInteractionMode == 1) {
         // attract / magnetic
-        pos -= pDir * fall;
+        pos -= pDir * fall * 0.28;
       } else if (uInteractionMode == 2) {
-        // repel (smooth glide)
-        pos += pDir * fall;
+        // repel: soft off-center ripple + tiny swirl + 3D Z-lift (keeps image full)
+        float bell = smoothstep(0.0, 0.35, u) * norm * norm * 2.2;
+        float repelAmt = bell * uPointerActive * uInteractionStrength * vary * 0.28;
+        vec2 tangent = vec2(-pDir.y, pDir.x);
+        float twist = (aSeed - 0.5) * 0.85;
+        pos.xy += (pDir.xy + tangent * twist) * repelAmt;
+        pos.z += sin(aSeed * 6.28318 + uTime * 2.0) * repelAmt * 0.75 + eased * uPointerActive * 0.14;
       } else if (uInteractionMode == 3) {
         // vortex
-        float va = fall * 1.3;
+        float va = fall * 0.85;
         float cv = cos(va);
         float sv = sin(va);
         vec2 rel = pos.xy - uPointerWorld.xy;
         pos.xy = uPointerWorld.xy + mat2(cv, -sv, sv, cv) * rel;
       } else if (uInteractionMode == 4) {
         // wave
-        pos.z += sin(pDist * 6.0 - uTime * 7.0) * fall * 0.85;
+        pos.z += sin(pDist * 6.0 - uTime * 7.0) * fall * 0.55;
       }
     }
   }

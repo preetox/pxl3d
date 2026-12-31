@@ -784,12 +784,13 @@ export class PXL3DEngine {
     }
 
     const pos = this.currentBuffers.positions;
+    const seeds = this.currentBuffers.seeds;
     const off = this.offsetPositions;
     const vel = this.offsetVelocities;
     const n = this.currentBuffers.count;
     const radius = this.project.physics.interactionRadius;
     const radiusSq = radius * radius;
-    const strength = this.project.physics.interactionStrength * 0.011;
+    const strength = this.project.physics.interactionStrength * 0.009;
     const damping = this.project.physics.damping;
     const spring = this.project.physics.springStrength;
     const maxD = this.project.physics.maxDisplacement;
@@ -857,22 +858,32 @@ export class PXL3DEngine {
         const dSq = dx * dx + dy * dy + dz * dz;
         if (dSq < radiusSq && dSq > 0.0001) {
           const d = Math.sqrt(dSq);
-          const norm = 1 - d / radius;
+          const u = d / radius;
+          const norm = 1 - u;
+          const seed = seeds[i] ?? 0.5;
+          const vary = 0.35 + 0.9 * seed;
           // Cubic smoothstep falloff for silky fluid motion
-          const falloff = norm * norm * (3 - 2 * norm) * strength * this.smoothedPointerActive;
+          const falloff = norm * norm * (3 - 2 * norm) * strength * this.smoothedPointerActive * vary;
           if (mode === "repel") {
-            vx += (dx / d) * falloff * 2.0;
-            vy += (dy / d) * falloff * 2.0;
-            vz += (dz / d) * falloff * 1.1;
+            // Soft off-center ripple + tiny swirl + 3D lift (no hollow bald spot)
+            const centerFade = Math.min(1, u / 0.35);
+            const bell = centerFade * (2 - centerFade) * norm * norm * 2.2;
+            const rAmt = bell * strength * this.smoothedPointerActive * vary * 1.45;
+            const tx = -dy / d;
+            const ty = dx / d;
+            const twist = (seed - 0.5) * 0.85;
+            vx += (dx / d + tx * twist) * rAmt;
+            vy += (dy / d + ty * twist) * rAmt;
+            vz += Math.sin(seed * 6.28318 + this.elapsedTime * 2) * rAmt * 0.7;
           } else if (mode === "attract" || mode === "magnetic") {
-            vx -= (dx / d) * falloff * 1.7;
-            vy -= (dy / d) * falloff * 1.7;
-            vz -= (dz / d) * falloff * 0.9;
+            vx -= (dx / d) * falloff * 1.5;
+            vy -= (dy / d) * falloff * 1.5;
+            vz -= (dz / d) * falloff * 0.8;
           } else if (mode === "vortex") {
-            vx += (-dy / d) * falloff * 2.0;
-            vy += (dx / d) * falloff * 2.0;
+            vx += (-dy / d) * falloff * 1.8;
+            vy += (dx / d) * falloff * 1.8;
           } else if (mode === "wave") {
-            vz += Math.sin(d * 6 - this.elapsedTime * 8) * falloff * 2.8;
+            vz += Math.sin(d * 6 - this.elapsedTime * 8) * falloff * 2.5;
           }
         }
       }
