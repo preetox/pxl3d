@@ -12,19 +12,19 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-studio-accent text-[#071016] font-semibold shadow-accent border border-white/15 hover:bg-studio-accentHover active:bg-studio-accentPressed active:translate-y-[0.5px]",
+    "bg-studio-accent text-[#061016] font-semibold shadow-accent hover:bg-studio-accentHover active:bg-studio-accentPressed active:translate-y-[0.5px]",
   secondary:
-    "bg-studio-surface text-studio-text font-medium border border-studio-border shadow-control hover:bg-studio-hover hover:border-studio-borderLight active:bg-studio-active active:translate-y-[0.5px]",
+    "bg-studio-elevated text-studio-text font-medium border border-studio-borderLight shadow-control hover:bg-studio-hover hover:border-[#424b5e] active:bg-studio-active active:translate-y-[0.5px]",
   ghost:
-    "bg-transparent text-studio-secondary font-medium border border-transparent hover:bg-studio-hover hover:text-studio-text active:bg-studio-active",
+    "bg-transparent text-studio-secondary font-medium hover:text-studio-text hover:bg-studio-hover/80 active:bg-studio-active",
   destructive:
-    "bg-studio-danger/10 text-[#F28B8B] font-medium border border-studio-danger/35 hover:bg-studio-danger/20 hover:border-studio-danger/55 active:translate-y-[0.5px]",
+    "bg-studio-danger/12 text-[#F38C8C] font-medium border border-studio-danger/35 hover:bg-studio-danger/22 active:translate-y-[0.5px]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-9 px-3.5 text-[14px] gap-2 rounded-lg",
-  lg: "h-11 px-5 text-[15px] gap-2.5 rounded-xl",
+  sm: "h-8 px-3 text-[12.5px] gap-1.5 rounded-[6px]",
+  md: "h-9 px-3.5 text-[13px] gap-2 rounded-[6px]",
+  lg: "h-10 px-4.5 text-[14px] gap-2 rounded-[7px]",
 };
 
 export function Button({
@@ -42,7 +42,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center whitespace-nowrap select-none transition-[background-color,border-color,color,transform,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/60 focus-visible:ring-offset-1 focus-visible:ring-offset-studio-bg disabled:opacity-40 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center whitespace-nowrap select-none transition-[background-color,border-color,color,transform,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/55 disabled:opacity-35 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? "w-full" : ""} ${className}`}
       {...rest}
     >
       {children}
@@ -66,17 +66,17 @@ export function IconButton({
   type = "button",
   ...rest
 }: IconButtonProps) {
-  const dim = size === "sm" ? "h-8 w-8 rounded-lg" : "h-9 w-9 rounded-lg";
+  const dim = size === "sm" ? "h-8 w-8" : "h-9 w-9";
   return (
     <button
       type={type}
       aria-label={label}
       title={title ?? label}
       aria-pressed={active}
-      className={`inline-flex shrink-0 items-center justify-center select-none border transition-[background-color,border-color,color,transform,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/60 disabled:opacity-35 disabled:pointer-events-none active:translate-y-[0.5px] ${dim} ${
+      className={`inline-flex shrink-0 items-center justify-center select-none rounded-[6px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/55 disabled:opacity-30 disabled:pointer-events-none ${dim} ${
         active
-          ? "bg-studio-accent/15 border-studio-accent/45 text-studio-accent"
-          : "bg-transparent border-transparent text-studio-secondary hover:bg-studio-hover hover:text-studio-text"
+          ? "bg-studio-accent/18 text-studio-accent"
+          : "bg-transparent text-studio-secondary hover:bg-studio-hover hover:text-studio-text"
       } ${className}`}
       {...rest}
     >
@@ -106,12 +106,12 @@ export function ToolbarButton({
       aria-label={label}
       title={label}
       aria-pressed={active}
-      className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border select-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/60 active:translate-y-[0.5px] ${
-        showLabel ? "px-3 text-[13px] font-medium" : "w-9"
+      className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] select-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/55 ${
+        showLabel ? "px-2.5 text-[12.5px] font-medium" : "w-8"
       } ${
         active
-          ? "bg-studio-accent/15 border-studio-accent/45 text-studio-accent"
-          : "bg-transparent border-transparent text-studio-secondary hover:bg-studio-hover hover:text-studio-text"
+          ? "bg-studio-accent/16 text-studio-accent"
+          : "bg-transparent text-studio-secondary hover:bg-studio-hover hover:text-studio-text"
       } ${className}`}
       {...rest}
     >
@@ -123,23 +123,28 @@ export function ToolbarButton({
 
 export interface NavigationButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean;
+  accent4d?: boolean;
 }
 
 export function NavigationButton({
   active = false,
+  accent4d = false,
   className = "",
   children,
   type = "button",
   ...rest
 }: NavigationButtonProps) {
+  const activeStyle = accent4d
+    ? "bg-studio-accent4d/14 text-studio-text"
+    : "bg-studio-elevated text-studio-text";
   return (
     <button
       type={type}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3.5 text-[14px] font-medium select-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/60 active:translate-y-[0.5px] ${
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] px-3 text-[13px] font-medium select-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/55 ${
         active
-          ? "bg-studio-surface border-studio-borderLight text-studio-text shadow-control"
-          : "bg-transparent border-transparent text-studio-secondary hover:bg-studio-hover/70 hover:text-studio-text"
+          ? activeStyle
+          : "bg-transparent text-studio-secondary hover:bg-studio-hover/70 hover:text-studio-text"
       } ${className}`}
       {...rest}
     >
@@ -173,7 +178,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="inline-flex items-center rounded-lg border border-studio-border bg-studio-bg p-0.5 shadow-inner"
+      className="inline-flex items-center rounded-[7px] bg-studio-bg/90 p-0.5 border border-studio-border"
     >
       {options.map((opt) => {
         const active = value === opt.value;
@@ -183,12 +188,12 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium select-none transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/60 ${
-              size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-[13px]"
+            className={`inline-flex items-center justify-center gap-1.5 rounded-[5px] font-medium select-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/55 ${
+              size === "sm" ? "h-6.5 px-2.5 text-[11.5px] py-1" : "h-7.5 px-3 text-[12.5px] py-1"
             } ${
               active
-                ? "bg-studio-surface text-studio-text shadow-control border border-studio-borderLight/70"
-                : "border border-transparent text-studio-muted hover:text-studio-secondary"
+                ? "bg-studio-elevated text-studio-text shadow-control"
+                : "text-studio-muted hover:text-studio-secondary"
             }`}
           >
             {opt.icon}
@@ -213,7 +218,7 @@ export function PanelHeader({ title, subtitle, action }: PanelHeaderProps) {
         <h2 className="text-[14px] font-semibold tracking-tight text-studio-text truncate">
           {title}
         </h2>
-        {subtitle && <p className="text-[12px] text-studio-muted truncate">{subtitle}</p>}
+        {subtitle && <p className="text-[11.5px] text-studio-muted truncate">{subtitle}</p>}
       </div>
       {action}
     </div>

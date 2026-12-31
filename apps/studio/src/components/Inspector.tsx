@@ -2,19 +2,21 @@ import { useState } from "react";
 import {
   Camera,
   Download,
-  ImagePlus,
-  Layers,
-  Palette,
   Plus,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   Upload,
-  Wand2,
   Waves,
-  Wind,
   X,
 } from "lucide-react";
+import {
+  IconColor,
+  IconEffects,
+  IconPhysics,
+  IconPresets,
+  IconShapes,
+  IconUploadImage,
+} from "./ui/icons";
 import { EFFECT_CATALOG, detectEffectConflicts } from "@pxl3d/effects";
 import { listGenerators } from "@pxl3d/engine";
 import { exportPresetsToJson, importPresetsFromJson, type Preset } from "@pxl3d/presets";
@@ -54,14 +56,14 @@ function getPresetSwatch(p: Preset): string {
 const ADV_TABS: Array<{
   id: InspectorTab;
   label: string;
-  icon: typeof Camera;
+  icon: typeof Camera | typeof IconShapes;
 }> = [
-  { id: "generation", label: "Gen", icon: Layers },
+  { id: "generation", label: "Gen", icon: IconShapes },
   { id: "depth", label: "Depth", icon: Waves },
-  { id: "appearance", label: "Look", icon: Palette },
-  { id: "physics", label: "Phys", icon: Wind },
-  { id: "effects", label: "FX", icon: Sparkles },
-  { id: "presets", label: "Presets", icon: Wand2 },
+  { id: "appearance", label: "Look", icon: IconColor },
+  { id: "physics", label: "Phys", icon: IconPhysics },
+  { id: "effects", label: "FX", icon: IconEffects },
+  { id: "presets", label: "Presets", icon: IconPresets },
   { id: "camera", label: "Cam", icon: Camera },
 ];
 
@@ -94,6 +96,8 @@ export function Inspector({
   const patchCamera = useStudioStore((s) => s.patchCamera);
   const setEffects = useStudioStore((s) => s.setEffects);
   const applyPreset = useStudioStore((s) => s.applyPreset);
+  const presetApplyMode = useStudioStore((s) => s.presetApplyMode);
+  const setPresetApplyMode = useStudioStore((s) => s.setPresetApplyMode);
   const customPresets = useStudioStore((s) => s.customPresets);
   const saveCustomPreset = useStudioStore((s) => s.saveCustomPreset);
   const deleteCustomPreset = useStudioStore((s) => s.deleteCustomPreset);
@@ -179,7 +183,7 @@ export function Inspector({
         <div className="flex-1 overflow-y-auto p-4 space-y-5">
           {/* Quick image upload CTA */}
           <Button variant="secondary" size="md" fullWidth onClick={onImportImage}>
-            <ImagePlus className="h-[18px] w-[18px] text-studio-accent" strokeWidth={1.9} />
+            <IconUploadImage size={17} className="text-studio-accent" />
             Upload Your Image
           </Button>
 
@@ -187,8 +191,8 @@ export function Inspector({
           <Section
             title="Shape & Detail"
             onReset={() => {
-              patchGeneration({ density: 0.8, depthIntensity: 0.65 });
-              patchAppearance({ particleSize: 2.8 });
+              patchGeneration({ density: 1.0, depthIntensity: 0.65 });
+              patchAppearance({ particleSize: 0.5 });
             }}
           >
             <SliderRow
@@ -202,7 +206,7 @@ export function Inspector({
             <SliderRow
               label="Dot size"
               value={project.appearance.particleSize}
-              min={0.8}
+              min={0.5}
               max={10}
               step={0.1}
               onChange={(v) => patchAppearance({ particleSize: v })}
@@ -215,6 +219,24 @@ export function Inspector({
               step={0.05}
               onChange={(v) => patchGeneration({ depthIntensity: v })}
             />
+            <button
+              type="button"
+              onClick={() => {
+                const modes = ["original", "dual", "depth", "rainbow", "heatmap"] as const;
+                const palette = ["#43C7F4", "#A78BFA", "#34D399", "#F472B6", "#FBBF24", "#60A5FA"];
+                const pick = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)]!;
+                patchAppearance({
+                  colorMode: pick(modes),
+                  primaryColor: pick(palette),
+                  secondaryColor: pick(palette),
+                  glow: Number((0.15 + Math.random() * 0.9).toFixed(2)),
+                });
+                showToast("Randomized color & glow!", "info");
+              }}
+              className="w-full rounded-lg border border-studio-border bg-studio-surface py-1.5 text-[12px] font-medium text-studio-secondary hover:border-studio-accent/50 hover:text-studio-text transition-colors"
+            >
+              Randomize Look
+            </button>
           </Section>
 
           {/* Simple Colour */}
@@ -335,6 +357,11 @@ export function Inspector({
 
           {/* Visual Presets Browser */}
           <Section title="Presets">
+            <ToggleRow
+              label="Keep my dot size & detail"
+              checked={presetApplyMode === "keep-settings"}
+              onChange={(keep) => setPresetApplyMode(keep ? "keep-settings" : "use-defaults")}
+            />
             <div className="flex flex-wrap gap-1">
               {(["all", "portraits", "space", "abstract", "motion", "experimental"] as const).map(
                 (cat) => (
@@ -354,27 +381,27 @@ export function Inspector({
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-2 pt-1">
+            <div className="divide-y divide-studio-border/70 border-t border-b border-studio-border pt-1">
               {filteredSimplePresets.slice(0, 12).map((p) => {
                 const active = project.activePresetId === p.id;
                 return (
                   <div
                     key={p.id}
-                    className={`flex items-center gap-2.5 rounded-lg border p-2 transition-colors ${
+                    className={`flex items-center gap-2.5 border-l-2 py-2 pl-2 pr-1 transition-colors ${
                       active
-                        ? "border-studio-accent bg-studio-accent/10"
-                        : "border-studio-border bg-studio-surface/60 hover:border-studio-muted/50"
+                        ? "border-studio-accent bg-studio-surface/50"
+                        : "border-transparent hover:bg-studio-hover/40"
                     }`}
                   >
                     <div
-                      className="h-11 w-14 shrink-0 rounded-md border border-studio-border/80"
+                      className="h-8 w-10 shrink-0 border border-studio-border"
                       style={{ background: getPresetSwatch(p) }}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-medium text-studio-text truncate">
+                      <div className="text-[12px] font-medium text-studio-text truncate">
                         {p.name}
                       </div>
-                      <p className="text-[10px] text-studio-muted line-clamp-1">{p.description}</p>
+                      <p className="text-[10px] text-studio-muted truncate">{p.description}</p>
                     </div>
                     <button
                       type="button"
@@ -382,7 +409,7 @@ export function Inspector({
                         applyPreset(p);
                         showToast(`Applied "${p.name}".`, "success");
                       }}
-                      className="shrink-0 rounded bg-studio-surface border border-studio-border px-2 py-1 text-[10px] font-medium text-studio-text hover:border-studio-accent hover:text-studio-accent"
+                      className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-studio-secondary hover:text-studio-accent transition-colors px-1.5 py-1"
                     >
                       Apply
                     </button>

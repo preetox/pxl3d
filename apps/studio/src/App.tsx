@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Axis3D,
-  Crosshair,
-  Download,
-  Film,
-  Grid,
-  Home,
-  Maximize2,
-  Music,
-  Pause,
-  Play,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+  IconAudio,
+  IconAxes,
+  IconColor,
+  IconCreate3D,
+  IconDownload,
+  IconEffects,
+  IconFocus,
+  IconFullscreen,
+  IconGrid,
+  IconHome,
+  IconPause,
+  IconPhysics,
+  IconPlay,
+  IconPresets,
+  IconReset,
+  IconShapes,
+  IconTimeline,
+  IconUploadImage,
+} from "./components/ui/icons";
 import { PXL3DEngine } from "@pxl3d/engine";
 import { validateImageFile } from "@pxl3d/image-processing";
 import {
@@ -25,6 +31,7 @@ import {
 import { Dialogs } from "./components/Dialogs";
 import { HomeOverlay } from "./components/HomeOverlay";
 import { Inspector } from "./components/Inspector";
+import { Studio4DView } from "./components/Studio4DView";
 import { TimelinePanel } from "./components/TimelinePanel";
 import { TopBar } from "./components/TopBar";
 import { SegmentedControl, ToolbarButton } from "./components/ui";
@@ -43,6 +50,7 @@ export function App() {
 
   const project = useStudioStore((s) => s.project);
   const stats = useStudioStore((s) => s.stats);
+  const activeTab = useStudioStore((s) => s.activeTab);
   const inspectorOpen = useStudioStore((s) => s.inspectorOpen);
   const timelineOpen = useStudioStore((s) => s.timelineOpen);
   const simulationPlaying = useStudioStore((s) => s.simulationPlaying);
@@ -70,8 +78,11 @@ export function App() {
   const setSourceImageBlob = useStudioStore((s) => s.setSourceImageBlob);
   const showToast = useStudioStore((s) => s.showToast);
 
-  // Initialize PXL3DEngine once
+  // Initialize PXL3DEngine only when inside the 3D workspace (Home mounts its own silent live demo)
   useEffect(() => {
+    if (navSection === "home" || navSection === "studio4d" || navSection === "learn4d") {
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const engine = new PXL3DEngine({
@@ -105,7 +116,9 @@ export function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+    // Re-init cleanly when switching between Home/4D and 3D Studio
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navSection === "home" || navSection === "studio4d" || navSection === "learn4d"]);
 
   // Sync generation changes to engine (skip initial mount since initialize() already generated)
   useEffect(() => {
@@ -356,7 +369,131 @@ export function App() {
       />
 
       {/* Main Workspace */}
+      {navSection === "home" ? (
+        <HomeOverlay
+          onUploadImage={() => {
+            setNavSection("create");
+            setTimeout(() => imageInputRef.current?.click(), 80);
+          }}
+          onExplorePresets={() => {
+            setNavSection("create");
+            setActiveTab("presets");
+          }}
+          onStartExample={() => {
+            setNavSection("create");
+          }}
+          onOpen4D={() => setNavSection("studio4d")}
+          onOpenLearn4D={() => setNavSection("learn4d")}
+          onOpenLibrary={() => setActiveDialog("library")}
+          onOpenProject={(id) => {
+            setNavSection("create");
+            setTimeout(() => void handleOpenStoredProject(id), 80);
+          }}
+        />
+      ) : navSection === "studio4d" || navSection === "learn4d" ? (
+        <Studio4DView mode={navSection} />
+      ) : (
       <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Compact Professional Vertical Tool Rail */}
+        <aside
+          aria-label="3D tools"
+          className="hidden sm:flex w-[60px] shrink-0 flex-col items-center border-r border-studio-border bg-studio-panel py-2.5 gap-1"
+        >
+          <button
+            type="button"
+            title="Import Image"
+            onClick={() => imageInputRef.current?.click()}
+            className="flex w-12 flex-col items-center gap-1 rounded-[6px] py-2 text-[10px] font-medium text-studio-secondary hover:bg-studio-hover hover:text-studio-accent transition-colors"
+          >
+            <IconUploadImage size={19} />
+            <span>Image</span>
+          </button>
+          <button
+            type="button"
+            title="Generators"
+            onClick={() => setActiveTab("generation")}
+            className={`flex w-12 flex-col items-center gap-1 rounded-[6px] py-2 text-[10px] font-medium transition-colors ${
+              activeTab === "generation" && inspectorOpen
+                ? "text-studio-accent bg-studio-accent/12"
+                : "text-studio-muted hover:bg-studio-hover hover:text-studio-text"
+            }`}
+          >
+            <IconShapes size={19} />
+            <span>Shapes</span>
+          </button>
+          <button
+            type="button"
+            title="Presets"
+            onClick={() => setActiveTab("presets")}
+            className={`flex w-12 flex-col items-center gap-1 rounded-[6px] py-2 text-[10px] font-medium transition-colors ${
+              activeTab === "presets" && inspectorOpen
+                ? "text-studio-accent bg-studio-accent/12"
+                : "text-studio-muted hover:bg-studio-hover hover:text-studio-text"
+            }`}
+          >
+            <IconPresets size={19} />
+            <span>Presets</span>
+          </button>
+
+          <div className="my-1 h-px w-7 bg-studio-border" />
+
+          <button
+            type="button"
+            title="Appearance"
+            onClick={() => setActiveTab("appearance")}
+            className={`flex w-12 flex-col items-center gap-1 rounded-[6px] py-2 text-[10px] font-medium transition-colors ${
+              activeTab === "appearance" && inspectorOpen
+                ? "text-studio-accent bg-studio-accent/12"
+                : "text-studio-muted hover:bg-studio-hover hover:text-studio-text"
+            }`}
+          >
+            <IconColor size={19} />
+            <span>Color</span>
+          </button>
+          <button
+            type="button"
+            title="Effects"
+            onClick={() => setActiveTab("effects")}
+            className={`flex w-12 flex-col items-center gap-1 rounded-[6px] py-2 text-[10px] font-medium transition-colors ${
+              activeTab === "effects" && inspectorOpen
+                ? "text-studio-accent bg-studio-accent/12"
+                : "text-studio-muted hover:bg-studio-hover hover:text-studio-text"
+            }`}
+          >
+            <IconEffects size={19} />
+            <span>Effects</span>
+          </button>
+          <button
+            type="button"
+            title="Physics & Interaction"
+            onClick={() => setActiveTab("physics")}
+            className={`flex w-12 flex-col items-center gap-1 rounded-[6px] py-2 text-[10px] font-medium transition-colors ${
+              activeTab === "physics" && inspectorOpen
+                ? "text-studio-accent bg-studio-accent/12"
+                : "text-studio-muted hover:bg-studio-hover hover:text-studio-text"
+            }`}
+          >
+            <IconPhysics size={19} />
+            <span>Physics</span>
+          </button>
+
+          <div className="my-1 h-px w-7 bg-studio-border" />
+
+          <button
+            type="button"
+            title="Timeline"
+            onClick={() => setTimelineOpen(!timelineOpen)}
+            className={`flex w-12 flex-col items-center gap-1 rounded-[6px] py-2 text-[10px] font-medium transition-colors ${
+              timelineOpen
+                ? "text-studio-accent bg-studio-accent/12"
+                : "text-studio-muted hover:bg-studio-hover hover:text-studio-text"
+            }`}
+          >
+            <IconTimeline size={19} />
+            <span>Time</span>
+          </button>
+        </aside>
+
         {/* Central 3D Viewport + Timeline */}
         <div className="flex flex-1 flex-col min-w-0 min-h-0">
           <div
@@ -379,23 +516,6 @@ export function App() {
           >
             <canvas ref={canvasRef} className="block h-full w-full touch-none outline-none" />
 
-            {/* Simple First Experience Welcome Overlay */}
-            {navSection === "home" && (
-              <HomeOverlay
-                onUploadImage={() => {
-                  setNavSection("create");
-                  imageInputRef.current?.click();
-                }}
-                onExplorePresets={() => {
-                  setNavSection("create");
-                  setActiveTab("presets");
-                }}
-                onStartExample={() => {
-                  setNavSection("create");
-                }}
-              />
-            )}
-
             {/* Drop Overlay */}
             {dragOver && (
               <div className="pointer-events-none absolute inset-3 flex items-center justify-center rounded-lg border-2 border-dashed border-studio-accent bg-studio-bg/80 backdrop-blur-sm">
@@ -405,19 +525,19 @@ export function App() {
               </div>
             )}
 
-            {/* Top-left telemetry badge */}
-            <div className="pointer-events-none absolute left-3.5 top-3.5 flex items-center gap-2.5 rounded-lg border border-studio-border bg-studio-panel/90 px-3 py-1.5 text-[12px] font-mono text-studio-secondary shadow-control backdrop-blur-sm">
-              <span className="text-studio-text font-semibold tabular-nums">
+            {/* Subtle monospace telemetry readout */}
+            <div className="pointer-events-none absolute left-4 top-3.5 flex items-center gap-3 rounded-[6px] bg-[#0b0d11]/70 px-2.5 py-1 font-mono text-[11px] text-studio-secondary backdrop-blur-sm">
+              <span className="text-studio-text tabular-nums">
                 {stats.particleCount.toLocaleString()} pts
               </span>
-              <span className="text-studio-border">·</span>
+              <span className="text-studio-muted">·</span>
               <span className="tabular-nums">{stats.fps} FPS</span>
-              <span className="hidden sm:inline text-studio-border">·</span>
+              <span className="hidden sm:inline text-studio-muted">·</span>
               <span className="hidden sm:inline">WebGL{stats.webglVersion}</span>
             </div>
 
-            {/* Top-right quality selector */}
-            <div className="absolute right-3.5 top-3.5">
+            {/* Quality selector */}
+            <div className="absolute right-4 top-3.5">
               <SegmentedControl
                 value={quality === "auto" ? "high" : quality}
                 onChange={(q) => setQuality(q)}
@@ -432,11 +552,11 @@ export function App() {
               />
             </div>
 
-            {/* Redesigned Bottom Floating Viewport Toolbar */}
+            {/* Tactile floating viewport toolbar */}
             <div
               role="toolbar"
               aria-label="Viewport controls"
-              className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-studio-borderLight/90 bg-studio-panel/95 p-1.5 shadow-panel backdrop-blur-md"
+              className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-[9px] border border-studio-borderLight/80 bg-studio-panel/92 p-1 shadow-float backdrop-blur-md"
             >
               <ToolbarButton
                 label={simulationPlaying ? "Pause" : "Play"}
@@ -450,9 +570,9 @@ export function App() {
                 }}
               >
                 {simulationPlaying ? (
-                  <Pause className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                  <IconPause size={17} />
                 ) : (
-                  <Play className="h-[18px] w-[18px]" strokeWidth={1.9} />
+                  <IconPlay size={17} />
                 )}
               </ToolbarButton>
 
@@ -460,7 +580,7 @@ export function App() {
                 label="Reset simulation"
                 onClick={() => engineRef.current?.resetSimulation()}
               >
-                <RotateCcw className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <IconReset size={17} />
               </ToolbarButton>
 
               <div className="mx-1 h-5 w-px bg-studio-border" aria-hidden="true" />
@@ -469,7 +589,7 @@ export function App() {
                 label="Focus view (F)"
                 onClick={() => engineRef.current?.focusObject()}
               >
-                <Crosshair className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <IconFocus size={17} />
               </ToolbarButton>
 
               <ToolbarButton
@@ -477,7 +597,7 @@ export function App() {
                 active={showGrid}
                 onClick={() => setShowGrid(!showGrid)}
               >
-                <Grid className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <IconGrid size={17} />
               </ToolbarButton>
 
               <ToolbarButton
@@ -485,7 +605,7 @@ export function App() {
                 active={showAxes}
                 onClick={() => setShowAxes(!showAxes)}
               >
-                <Axis3D className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <IconAxes size={17} />
               </ToolbarButton>
 
               <div className="mx-1 h-5 w-px bg-studio-border" aria-hidden="true" />
@@ -495,14 +615,14 @@ export function App() {
                 active={timelineOpen}
                 onClick={() => setTimelineOpen(!timelineOpen)}
               >
-                <Film className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <IconTimeline size={17} />
               </ToolbarButton>
 
               <ToolbarButton
                 label="Audio reactivity"
                 onClick={() => setActiveDialog("audio")}
               >
-                <Music className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <IconAudio size={17} />
               </ToolbarButton>
 
               <ToolbarButton
@@ -512,7 +632,7 @@ export function App() {
                   else void viewportRef.current?.requestFullscreen();
                 }}
               >
-                <Maximize2 className="h-[18px] w-[18px]" strokeWidth={1.85} />
+                <IconFullscreen size={17} />
               </ToolbarButton>
             </div>
           </div>
@@ -544,6 +664,7 @@ export function App() {
           />
         )}
       </div>
+      )}
 
       {/* Mobile Bottom Navigation */}
       <nav
@@ -552,11 +673,11 @@ export function App() {
       >
         {(
           [
-            { id: "home", label: "Home", icon: Home },
-            { id: "create", label: "Create", icon: Sparkles },
-            { id: "animate", label: "Animate", icon: Film },
-            { id: "export", label: "Export", icon: Download },
-          ] as Array<{ id: NavSection; label: string; icon: typeof Home }>
+            { id: "home", label: "Home", icon: IconHome },
+            { id: "create", label: "Create", icon: IconCreate3D },
+            { id: "animate", label: "Animate", icon: IconTimeline },
+            { id: "export", label: "Export", icon: IconDownload },
+          ] as Array<{ id: NavSection; label: string; icon: typeof IconHome }>
         ).map((item) => {
           const Icon = item.icon;
           const active = navSection === item.id;
@@ -569,7 +690,7 @@ export function App() {
                 active ? "text-studio-accent" : "text-studio-muted hover:text-studio-secondary"
               }`}
             >
-              <Icon className="h-5 w-5" strokeWidth={active ? 2.1 : 1.85} />
+              <Icon size={20} strokeWidth={active ? 1.9 : 1.65} />
               <span>{item.label}</span>
             </button>
           );

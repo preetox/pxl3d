@@ -2,6 +2,12 @@ import { create } from "zustand";
 import type { EngineStats, AudioMetrics, QualityTier } from "@pxl3d/engine";
 import { BUILT_IN_PRESETS, type Preset } from "@pxl3d/presets";
 import { createNewProject, type ProjectData } from "@pxl3d/project-format";
+import {
+  loadUserPreferences,
+  saveUserPreferences,
+  type PresetApplyMode,
+  type UserPreferences,
+} from "./preferences";
 
 export type InspectorTab =
   | "generation"
@@ -12,7 +18,7 @@ export type InspectorTab =
   | "camera"
   | "presets";
 
-export type NavSection = "home" | "create" | "animate" | "export";
+export type NavSection = "home" | "create" | "animate" | "export" | "studio4d" | "learn4d";
 export type UiMode = "simple" | "advanced";
 
 export type ActiveDialog = null | "export" | "library" | "audio" | "shortcuts";
@@ -29,6 +35,8 @@ interface StudioState {
   future: ProjectData[];
   navSection: NavSection;
   uiMode: UiMode;
+  preferences: UserPreferences;
+  presetApplyMode: PresetApplyMode;
   activeTab: InspectorTab;
   activeDialog: ActiveDialog;
   timelineOpen: boolean;
@@ -55,7 +63,9 @@ interface StudioState {
   setEffects: (effects: ProjectData["effects"]) => void;
   setTimeline: (timeline: ProjectData["timeline"]) => void;
   renameProject: (name: string) => void;
-  applyPreset: (preset: Preset) => void;
+  applyPreset: (preset: Preset, overrideMode?: PresetApplyMode) => void;
+  setPresetApplyMode: (mode: PresetApplyMode) => void;
+  markLessonComplete: (lessonId: string) => void;
   saveCustomPreset: (name: string, description?: string) => void;
   deleteCustomPreset: (id: string) => void;
   importCustomPresets: (presets: Preset[]) => void;
@@ -102,12 +112,35 @@ function persistCustomPresets(presets: Preset[]): void {
   }
 }
 
+const initialPrefs = loadUserPreferences();
+
+function buildInitialProject(): ProjectData {
+  const p = createNewProject("Luminous Emblem");
+  p.appearance.particleSize = initialPrefs.preferences3d.particleSize;
+  p.appearance.opacity = initialPrefs.preferences3d.opacity;
+  p.appearance.brightness = initialPrefs.preferences3d.brightness;
+  p.appearance.glow = initialPrefs.preferences3d.glow;
+  p.appearance.particleShape = initialPrefs.preferences3d.particleShape;
+  p.generation.density = initialPrefs.preferences3d.density;
+  p.generation.particleCount = initialPrefs.preferences3d.particleCount;
+  p.generation.depthIntensity = initialPrefs.preferences3d.depthIntensity;
+  p.generation.depthSmoothing = initialPrefs.preferences3d.depthSmoothing;
+  p.generation.depthRange = initialPrefs.preferences3d.depthRange;
+  p.physics.interactionMode = initialPrefs.preferences3d.interactionMode;
+  p.physics.interactionStrength = initialPrefs.preferences3d.interactionStrength;
+  p.physics.interactionRadius = initialPrefs.preferences3d.interactionRadius;
+  p.physics.damping = initialPrefs.preferences3d.damping;
+  return p;
+}
+
 export const useStudioStore = create<StudioState>((set, get) => ({
-  project: createNewProject("Luminous Emblem"),
+  project: buildInitialProject(),
   history: [],
   future: [],
   navSection: "home",
-  uiMode: "simple",
+  uiMode: initialPrefs.uiMode,
+  preferences: initialPrefs,
+  presetApplyMode: initialPrefs.preferences3d.presetApplyMode,
   activeTab: "presets",
   activeDialog: null,
   timelineOpen: false,
@@ -144,20 +177,50 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     })),
 
   patchGeneration: (partial) =>
-    set((s) => ({
-      history: [...s.history.slice(-24), structuredClone(s.project)],
-      future: [],
-      project: { ...s.project, generation: { ...s.project.generation, ...partial } },
-      saveStatus: "unsaved",
-    })),
+    set((s) => {
+      const nextPrefs: UserPreferences = {
+        ...s.preferences,
+        preferences3d: {
+          ...s.preferences.preferences3d,
+          density: partial.density ?? s.preferences.preferences3d.density,
+          particleCount: partial.particleCount ?? s.preferences.preferences3d.particleCount,
+          depthIntensity: partial.depthIntensity ?? s.preferences.preferences3d.depthIntensity,
+          depthSmoothing: partial.depthSmoothing ?? s.preferences.preferences3d.depthSmoothing,
+          depthRange: partial.depthRange ?? s.preferences.preferences3d.depthRange,
+        },
+      };
+      saveUserPreferences(nextPrefs);
+      return {
+        history: [...s.history.slice(-24), structuredClone(s.project)],
+        future: [],
+        preferences: nextPrefs,
+        project: { ...s.project, generation: { ...s.project.generation, ...partial } },
+        saveStatus: "unsaved",
+      };
+    }),
 
   patchAppearance: (partial) =>
-    set((s) => ({
-      history: [...s.history.slice(-24), structuredClone(s.project)],
-      future: [],
-      project: { ...s.project, appearance: { ...s.project.appearance, ...partial } },
-      saveStatus: "unsaved",
-    })),
+    set((s) => {
+      const nextPrefs: UserPreferences = {
+        ...s.preferences,
+        preferences3d: {
+          ...s.preferences.preferences3d,
+          particleSize: partial.particleSize ?? s.preferences.preferences3d.particleSize,
+          opacity: partial.opacity ?? s.preferences.preferences3d.opacity,
+          brightness: partial.brightness ?? s.preferences.preferences3d.brightness,
+          glow: partial.glow ?? s.preferences.preferences3d.glow,
+          particleShape: partial.particleShape ?? s.preferences.preferences3d.particleShape,
+        },
+      };
+      saveUserPreferences(nextPrefs);
+      return {
+        history: [...s.history.slice(-24), structuredClone(s.project)],
+        future: [],
+        preferences: nextPrefs,
+        project: { ...s.project, appearance: { ...s.project.appearance, ...partial } },
+        saveStatus: "unsaved",
+      };
+    }),
 
   patchPhysics: (partial) =>
     set((s) => ({
@@ -193,9 +256,33 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       saveStatus: "unsaved",
     })),
 
-  applyPreset: (preset) => {
+  setPresetApplyMode: (presetApplyMode) =>
+    set((s) => {
+      const nextPrefs: UserPreferences = {
+        ...s.preferences,
+        preferences3d: { ...s.preferences.preferences3d, presetApplyMode },
+      };
+      saveUserPreferences(nextPrefs);
+      return { presetApplyMode, preferences: nextPrefs };
+    }),
+
+  markLessonComplete: (lessonId) =>
+    set((s) => {
+      if (s.preferences.completedLessons.includes(lessonId)) return s;
+      const nextPrefs: UserPreferences = {
+        ...s.preferences,
+        completedLessons: [...s.preferences.completedLessons, lessonId],
+      };
+      saveUserPreferences(nextPrefs);
+      return { preferences: nextPrefs };
+    }),
+
+  applyPreset: (preset, overrideMode) => {
     const s = get();
     const cfg = preset.config;
+    const mode = overrideMode ?? s.presetApplyMode;
+    const keepSettings = mode === "keep-settings";
+
     const nextEffects = s.project.effects.map((fx) => {
       const override = cfg.effects?.[fx.type];
       if (!override) return { ...fx, enabled: false };
@@ -213,21 +300,32 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       generation: {
         ...s.project.generation,
         mode: cfg.mode,
-        density: cfg.density ?? s.project.generation.density,
-        depthIntensity: cfg.depthIntensity ?? s.project.generation.depthIntensity,
+        density: keepSettings ? s.project.generation.density : (cfg.density ?? s.project.generation.density),
+        depthIntensity: keepSettings
+          ? s.project.generation.depthIntensity
+          : (cfg.depthIntensity ?? s.project.generation.depthIntensity),
         depthMethod: (cfg.depthMethod as ProjectData["generation"]["depthMethod"]) ?? s.project.generation.depthMethod,
         volumeThickness: cfg.volumeThickness ?? s.project.generation.volumeThickness,
       },
       appearance: {
         ...s.project.appearance,
-        particleSize: cfg.particleSize ?? s.project.appearance.particleSize,
-        opacity: cfg.opacity ?? s.project.appearance.opacity,
-        particleShape: (cfg.particleShape as ProjectData["appearance"]["particleShape"]) ?? s.project.appearance.particleShape,
+        particleSize: keepSettings
+          ? s.project.appearance.particleSize
+          : (cfg.particleSize ?? s.project.appearance.particleSize),
+        opacity: keepSettings
+          ? s.project.appearance.opacity
+          : (cfg.opacity ?? s.project.appearance.opacity),
+        particleShape: keepSettings
+          ? s.project.appearance.particleShape
+          : ((cfg.particleShape as ProjectData["appearance"]["particleShape"]) ??
+            s.project.appearance.particleShape),
         colorMode: (cfg.colorMode as ProjectData["appearance"]["colorMode"]) ?? s.project.appearance.colorMode,
         primaryColor: cfg.primaryColor ?? s.project.appearance.primaryColor,
         secondaryColor: cfg.secondaryColor ?? s.project.appearance.secondaryColor,
-        brightness: cfg.brightness ?? s.project.appearance.brightness,
-        glow: cfg.glow ?? s.project.appearance.glow,
+        brightness: keepSettings
+          ? s.project.appearance.brightness
+          : (cfg.brightness ?? s.project.appearance.brightness),
+        glow: keepSettings ? s.project.appearance.glow : (cfg.glow ?? s.project.appearance.glow),
         blendMode: cfg.blendMode ?? s.project.appearance.blendMode,
         backgroundColor: cfg.backgroundColor ?? s.project.appearance.backgroundColor,
       },
@@ -326,9 +424,16 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       set({ navSection, activeDialog: null, timelineOpen: true, inspectorOpen: false });
     } else if (navSection === "export") {
       set({ navSection, activeDialog: "export" });
+    } else if (navSection === "studio4d" || navSection === "learn4d") {
+      set({ navSection, activeDialog: null, inspectorOpen: false, timelineOpen: false });
     }
   },
-  setUiMode: (uiMode) => set({ uiMode }),
+  setUiMode: (uiMode) =>
+    set((s) => {
+      const nextPrefs = { ...s.preferences, uiMode };
+      saveUserPreferences(nextPrefs);
+      return { uiMode, preferences: nextPrefs };
+    }),
   setActiveTab: (activeTab) => set({ activeTab, inspectorOpen: true, navSection: "create" }),
   setActiveDialog: (activeDialog) => set({ activeDialog }),
   setTimelineOpen: (timelineOpen) => set({ timelineOpen }),

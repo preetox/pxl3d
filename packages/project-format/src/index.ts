@@ -28,7 +28,7 @@ export const CameraSettingsSchema = z.object({
 });
 
 export const AppearanceSettingsSchema = z.object({
-  particleSize: z.number().min(0.2).max(20).default(4.2),
+  particleSize: z.number().min(0.2).max(20).default(0.5),
   opacity: z.number().min(0).max(1).default(1.0),
   sizeRandomness: z.number().min(0).max(1).default(0.1),
   colorRandomness: z.number().min(0).max(1).default(0.0),

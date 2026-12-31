@@ -1,6 +1,7 @@
-import { Pause, Play, Repeat, RotateCcw, Square, X } from "lucide-react";
+import { Repeat, Square } from "lucide-react";
 import { useStudioStore } from "../stores/useStudioStore";
 import { Button, IconButton } from "./ui";
+import { IconClose, IconPause, IconPlay, IconReset } from "./ui/icons";
 
 interface TimelinePanelProps {
   onPlay: () => void;
@@ -30,14 +31,14 @@ export function TimelinePanel({ onPlay, onPause, onStop, onSeek }: TimelinePanel
             aria-label={playing ? "Pause Timeline" : "Play Timeline"}
           >
             {playing ? (
-              <Pause className="h-4 w-4" strokeWidth={2} />
+              <IconPause size={15} />
             ) : (
-              <Play className="h-4 w-4" strokeWidth={2} />
+              <IconPlay size={15} />
             )}
             <span className="hidden sm:inline">{playing ? "Pause" : "Play"}</span>
           </Button>
           <IconButton label="Stop timeline" size="sm" onClick={onStop}>
-            <Square className="h-[17px] w-[17px]" strokeWidth={1.85} />
+            <Square className="h-[15px] w-[15px]" strokeWidth={1.85} />
           </IconButton>
           <IconButton
             label="Loop playback"
@@ -45,7 +46,7 @@ export function TimelinePanel({ onPlay, onPause, onStop, onSeek }: TimelinePanel
             active={timeline.loop}
             onClick={() => setTimeline({ ...timeline, loop: !timeline.loop })}
           >
-            <Repeat className="h-[17px] w-[17px]" strokeWidth={1.85} />
+            <Repeat className="h-[15px] w-[15px]" strokeWidth={1.85} />
           </IconButton>
           <IconButton
             label="Reverse playback"
@@ -53,7 +54,7 @@ export function TimelinePanel({ onPlay, onPause, onStop, onSeek }: TimelinePanel
             active={timeline.reverse}
             onClick={() => setTimeline({ ...timeline, reverse: !timeline.reverse })}
           >
-            <RotateCcw className="h-[17px] w-[17px]" strokeWidth={1.85} />
+            <IconReset size={16} />
           </IconButton>
 
           <span className="ml-2 rounded-md border border-studio-border bg-studio-bg px-2 py-1 font-mono text-[12px] tabular-nums text-studio-text">
@@ -80,7 +81,7 @@ export function TimelinePanel({ onPlay, onPause, onStop, onSeek }: TimelinePanel
             />
           </label>
           <IconButton label="Close timeline" size="sm" onClick={() => setTimelineOpen(false)}>
-            <X className="h-[18px] w-[18px]" strokeWidth={1.85} />
+            <IconClose size={17} />
           </IconButton>
         </div>
       </div>

@@ -44,9 +44,15 @@ importers:
       '@pxl3d/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@pxl3d/engine-4d':
+        specifier: workspace:*
+        version: link:../../packages/engine-4d
       '@pxl3d/image-processing':
         specifier: workspace:*
         version: link:../../packages/image-processing
+      '@pxl3d/math-4d':
+        specifier: workspace:*
+        version: link:../../packages/math-4d
       '@pxl3d/presets':
         specifier: workspace:*
         version: link:../../packages/presets
@@ -62,6 +68,9 @@ importers:
       react-dom:
         specifier: ^18.3.1
         version: 18.3.1(react@18.3.1)
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
       zustand:
         specifier: ^5.0.2
         version: 5.1.1(@types/react@18.3.33)(react@18.3.1)
@@ -128,11 +137,26 @@ importers:
         specifier: ^0.172.0
         version: 0.172.0
 
+  packages/engine-4d:
+    dependencies:
+      '@pxl3d/math-4d':
+        specifier: workspace:*
+        version: link:../math-4d
+      three:
+        specifier: ^0.172.0
+        version: 0.172.0
+    devDependencies:
+      '@types/three':
+        specifier: ^0.172.0
+        version: 0.172.0
+
   packages/image-processing:
     dependencies:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+
+  packages/math-4d: {}
 
   packages/presets:
     dependencies:
