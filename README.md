@@ -2,7 +2,7 @@
 
 A browser-based spatial creative studio for turning images into interactive 3D particles — and exploring real four-dimensional geometry.
 
-Try it live: **https://pxl3d.pxl3d.workers.dev**
+Try it live: **https://pxl3d.pxl4d.workers.dev/**
 
 Everything runs locally on your device. No accounts, no server uploads, no tracking.
 
